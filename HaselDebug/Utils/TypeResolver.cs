@@ -18,7 +18,11 @@ namespace HaselDebug.Utils;
 
 public static unsafe class TypeResolver
 {
-    public static void Resolve(nint address, ref Type type, ref NodeOptions nodeOptions)
+    public static void Resolve
+    (nint               address,
+        ref Type        type,
+        ref NodeOptions nodeOptions
+    )
     {
         if (nodeOptions.ResolvedInheritedTypeAddresses.Path.Contains(address))
             return;
@@ -27,80 +31,80 @@ public static unsafe class TypeResolver
         {
             switch (((ResourceHandle*)address)->FileTypeString)
             {
-                case "a": type = typeof(DefaultResourceHandle); break;
-                case "aet": type = typeof(AnimationExchangeTableResourceHandle); break;
-                case "amb": type = typeof(AmbientSetResourceHandle); break;
+                case "a":    type = typeof(DefaultResourceHandle); break;
+                case "aet":  type = typeof(AnimationExchangeTableResourceHandle); break;
+                case "amb":  type = typeof(AmbientSetResourceHandle); break;
                 case "asik": type = typeof(AutoShakeIkResourceHandle); break;
                 case "atch": type = typeof(AttachOffsetResourceHandle); break;
                 case "atex": type = typeof(ApricotTextureResourceHandle); break;
                 case "avfx": type = typeof(ApricotResourceHandle); break;
-                case "awt": type = typeof(AnimationWorkTableResourceHandle); break;
+                case "awt":  type = typeof(AnimationWorkTableResourceHandle); break;
                 case "bklb": type = typeof(BonamikLoadResourceHandle); break;
                 case "bnmb": type = typeof(BonamikResourceHandle); break;
                 case "cldb": type = typeof(CloudAssetResourceHandle); break;
-                case "cmp": type = typeof(CharaMakeParameterResourceHandle); break;
-                case "cmt": type = typeof(CameraShakeResourceHandle); break;
-                case "ctb": type = typeof(ControlPointResourceHandle); break;
-                case "cur": type = typeof(CursorResourceHandle); break;
+                case "cmp":  type = typeof(CharaMakeParameterResourceHandle); break;
+                case "cmt":  type = typeof(CameraShakeResourceHandle); break;
+                case "ctb":  type = typeof(ControlPointResourceHandle); break;
+                case "cur":  type = typeof(CursorResourceHandle); break;
                 case "cutb": type = typeof(CutSceneResourceHandle); break;
-                case "dic": type = typeof(DefaultResourceHandle); break;
+                case "dic":  type = typeof(DefaultResourceHandle); break;
                 case "eanb": type = typeof(EyeAnimationResourceHandle); break;
-                case "eid": type = typeof(ElementIdResourceHandle); break;
+                case "eid":  type = typeof(ElementIdResourceHandle); break;
                 case "envb": type = typeof(EnvSetResourceHandle); break;
                 case "eqdp": type = typeof(EquipmentDeformerParameterResourceHandle); break;
-                case "eqp": type = typeof(EquipmentParameterResourceHandle); break;
+                case "eqp":  type = typeof(EquipmentParameterResourceHandle); break;
                 case "eslb": type = typeof(ExtraSkeletonLoadResourceHandle); break;
                 case "essb": type = typeof(SoundSetResourceHandle); break;
-                case "est": type = typeof(ExSkeletonTableResourceHandle); break;
-                case "evp": type = typeof(EquipmentVfxParameterResourceHandle); break;
-                case "exd": type = typeof(ExdResourceHandle); break;
-                case "exh": type = typeof(ExhResourceHandle); break;
-                case "exl": type = typeof(ExlResourceHandle); break;
-                case "fdt": type = typeof(FontdataResourceHandle); break;
+                case "est":  type = typeof(ExSkeletonTableResourceHandle); break;
+                case "evp":  type = typeof(EquipmentVfxParameterResourceHandle); break;
+                case "exd":  type = typeof(ExdResourceHandle); break;
+                case "exh":  type = typeof(ExhResourceHandle); break;
+                case "exl":  type = typeof(ExlResourceHandle); break;
+                case "fdt":  type = typeof(FontdataResourceHandle); break;
                 case "fpeb": type = typeof(FacialParameterEditResourceHandle); break;
-                case "gfd": type = typeof(GaijiFontdataResourceHandle); break;
-                case "ggd": type = typeof(GrassGridDataResourceHandle); break;
-                case "gmp": type = typeof(GimmickParameterResourceHandle); break;
-                case "gzd": type = typeof(GrassZoneDataResourceHandle); break;
-                case "hwc": type = typeof(HardwareCursorResourceHandle); break;
-                case "imc": type = typeof(ImageChangeDataResourceHandle); break;
-                case "kdb": type = typeof(KineDriverResourceHandle); break;
+                case "gfd":  type = typeof(GaijiFontdataResourceHandle); break;
+                case "ggd":  type = typeof(GrassGridDataResourceHandle); break;
+                case "gmp":  type = typeof(GimmickParameterResourceHandle); break;
+                case "gzd":  type = typeof(GrassZoneDataResourceHandle); break;
+                case "hwc":  type = typeof(HardwareCursorResourceHandle); break;
+                case "imc":  type = typeof(ImageChangeDataResourceHandle); break;
+                case "kdb":  type = typeof(KineDriverResourceHandle); break;
                 case "kdlb": type = typeof(KineDriverLoadResourceHandle); break;
                 case "laik": type = typeof(LookAtIkResourceHandle); break;
-                case "lcb": type = typeof(ClipAABBResourceHandle); break;
-                case "lgb": type = typeof(LayerGroupResourceHandle); break;
-                case "lua": type = typeof(LuaResourceHandle); break;
+                case "lcb":  type = typeof(ClipAABBResourceHandle); break;
+                case "lgb":  type = typeof(LayerGroupResourceHandle); break;
+                case "lua":  type = typeof(LuaResourceHandle); break;
                 case "luab": type = typeof(LuabResourceHandle); break;
-                case "lvb": type = typeof(LevelSceneResourceHandle); break;
-                case "mdl": type = typeof(ModelResourceHandle); break;
-                case "mlt": type = typeof(MotionLineTableResourceHandle); break;
-                case "msb": type = typeof(MsbResourceHandle); break;
+                case "lvb":  type = typeof(LevelSceneResourceHandle); break;
+                case "mdl":  type = typeof(ModelResourceHandle); break;
+                case "mlt":  type = typeof(MotionLineTableResourceHandle); break;
+                case "msb":  type = typeof(MsbResourceHandle); break;
                 case "mtrl": type = typeof(MaterialResourceHandle); break;
-                case "nvm": type = typeof(NaviMeshResourceHandle); break;
+                case "nvm":  type = typeof(NaviMeshResourceHandle); break;
                 case "obsb": type = typeof(ObjectBehaviorSetResourceHandle); break;
-                case "pap": type = typeof(PartialAnimationPackResourceHandle); break;
-                case "pbd": type = typeof(PreBoneDeformerResourceHandle); break;
-                case "pcb": type = typeof(CollisionMeshResourceHandle); break;
+                case "pap":  type = typeof(PartialAnimationPackResourceHandle); break;
+                case "pbd":  type = typeof(PreBoneDeformerResourceHandle); break;
+                case "pcb":  type = typeof(CollisionMeshResourceHandle); break;
                 case "phyb": type = typeof(BonePhysicsResourceHandle); break;
-                case "plt": type = typeof(PapLoadTableResourceHandle); break;
-                case "png": type = typeof(PNGResourceHandle); break;
-                case "scd": type = typeof(SoundResourceHandle); break;
-                case "sgb": type = typeof(SharedGroupResourceHandle); break;
+                case "plt":  type = typeof(PapLoadTableResourceHandle); break;
+                case "png":  type = typeof(PNGResourceHandle); break;
+                case "scd":  type = typeof(SoundResourceHandle); break;
+                case "sgb":  type = typeof(SharedGroupResourceHandle); break;
                 case "shcd": type = typeof(ShaderCodeResourceHandle); break;
                 case "shpk": type = typeof(ShaderPackageResourceHandle); break;
                 case "sklb": type = typeof(SkeletonResourceHandle); break;
-                case "skp": type = typeof(SkeletonParamResourceHandle); break;
-                case "spm": type = typeof(SpmResourceHandle); break;
-                case "stm": type = typeof(StainingTemplateResourceHandle); break;
-                case "svb": type = typeof(SkyVisibilityResourceHandle); break;
+                case "skp":  type = typeof(SkeletonParamResourceHandle); break;
+                case "spm":  type = typeof(SpmResourceHandle); break;
+                case "stm":  type = typeof(StainingTemplateResourceHandle); break;
+                case "svb":  type = typeof(SkyVisibilityResourceHandle); break;
                 case "tera": type = typeof(TerrainResourceHandle); break;
-                case "tex": type = typeof(TextureResourceHandle); break;
-                case "tmb": type = typeof(TimeLineResourceHandle); break;
-                case "ugd": type = typeof(UgdResourceHandle); break;
-                case "uld": type = typeof(UldResourceHandle); break;
-                case "uwb": type = typeof(UdwResourceHandle); break;
+                case "tex":  type = typeof(TextureResourceHandle); break;
+                case "tmb":  type = typeof(TimeLineResourceHandle); break;
+                case "ugd":  type = typeof(UgdResourceHandle); break;
+                case "uld":  type = typeof(UldResourceHandle); break;
+                case "uwb":  type = typeof(UdwResourceHandle); break;
                 case "waoe": type = typeof(WeaponAttachOffsetExistResourceHandle); break;
-                case "wtd": type = typeof(WeaponTypeDataResourceHandle); break;
+                case "wtd":  type = typeof(WeaponTypeDataResourceHandle); break;
             }
         }
         else if (Inherits<ILayoutInstance>(type))
@@ -365,6 +369,7 @@ public static unsafe class TypeResolver
 
                 case DrawObjectType.CharacterBase:
                     type = typeof(CharacterBase);
+
                     switch (((CharacterBase*)address)->GetModelType())
                     {
                         case CharacterBase.ModelType.Human:
@@ -380,6 +385,7 @@ public static unsafe class TypeResolver
                             type = typeof(Weapon);
                             break;
                     }
+
                     break;
 
                 case DrawObjectType.VfxObject:
@@ -411,14 +417,14 @@ public static unsafe class TypeResolver
         }
         else if (Inherits<EventHandler>(type))
         {
-            var eventId = ((EventHandler*)address)->Info.EventId;
+            var     eventId        = ((EventHandler*)address)->Info.EventId;
             string? additionalName = null;
 
             switch (eventId.ContentId)
             {
                 case EventHandlerContent.Quest:
-                    type = typeof(QuestEventHandler);
-                    additionalName = ServiceLocator.GetService<TextService>()?.GetQuestName(eventId.Id);
+                    type           = typeof(QuestEventHandler);
+                    additionalName = ServiceProvider.GetService<TextService>()?.GetQuestName(eventId.Id);
                     break;
 
                 case EventHandlerContent.Warp:
@@ -430,7 +436,7 @@ public static unsafe class TypeResolver
                     break;
 
                 case EventHandlerContent.Shop:
-                    type = typeof(ShopEventHandler);
+                    type           = typeof(ShopEventHandler);
                     additionalName = new ReadOnlySeStringSpan(((ShopEventHandler*)address)->ShopName.AsSpan()).ToString();
                     break;
 
@@ -447,7 +453,7 @@ public static unsafe class TypeResolver
                     break;
 
                 case EventHandlerContent.CustomTalk:
-                    type = typeof(CustomTalkEventHandler);
+                    type           = typeof(CustomTalkEventHandler);
                     additionalName = new ReadOnlySeStringSpan(((LuaEventHandler*)address)->LuaClass.AsSpan()).ToString();
                     break;
 
@@ -464,24 +470,24 @@ public static unsafe class TypeResolver
                     break;
 
                 case EventHandlerContent.BattleLeveDirector:
-                    type = typeof(BattleLeveDirector);
+                    type           = typeof(BattleLeveDirector);
                     additionalName = new ReadOnlySeStringSpan(((LuaEventHandler*)address)->LuaClass.AsSpan()).ToString();
                     break;
 
                 case EventHandlerContent.CompanyLeveDirector:
                 case EventHandlerContent.CompanyLeveOfficer:
                 case EventHandlerContent.GatheringLeveDirector:
-                    type = typeof(LeveDirector);
+                    type           = typeof(LeveDirector);
                     additionalName = new ReadOnlySeStringSpan(((LuaEventHandler*)address)->LuaClass.AsSpan()).ToString();
                     break;
 
                 case EventHandlerContent.InstanceContentDirector:
                     type = ((InstanceContentDirector*)address)->InstanceContentType switch
                     {
-                        InstanceContentType.DeepDungeon => typeof(InstanceContentDeepDungeon),
-                        InstanceContentType.OceanFishing => typeof(InstanceContentOceanFishing),
+                        InstanceContentType.DeepDungeon           => typeof(InstanceContentDeepDungeon),
+                        InstanceContentType.OceanFishing          => typeof(InstanceContentOceanFishing),
                         InstanceContentType.CrucibleOfTheUnbroken => typeof(InstanceContentCrucibleOfTheUnbroken),
-                        _ => typeof(InstanceContentDirector)
+                        _                                         => typeof(InstanceContentDirector)
                     };
                     additionalName = ((InstanceContentDirector*)address)->InstanceContentType.ToString();
                     break;
@@ -489,10 +495,10 @@ public static unsafe class TypeResolver
                 case EventHandlerContent.PublicContentDirector:
                     type = ((PublicContentDirector*)address)->Type switch
                     {
-                        PublicContentDirectorType.Bozja => typeof(PublicContentBozja),
-                        PublicContentDirectorType.Eureka => typeof(PublicContentEureka),
+                        PublicContentDirectorType.Bozja          => typeof(PublicContentBozja),
+                        PublicContentDirectorType.Eureka         => typeof(PublicContentEureka),
                         PublicContentDirectorType.OccultCrescent => typeof(PublicContentOccultCrescent),
-                        _ => typeof(PublicContentDirector)
+                        _                                        => typeof(PublicContentDirector)
                     };
                     additionalName = ((PublicContentDirector*)address)->Type.ToString();
                     break;
@@ -512,8 +518,8 @@ public static unsafe class TypeResolver
                 {
                     UseSimpleEventHandlerName = false,
                     Title = string.IsNullOrEmpty(additionalName)
-                    ? $"{eventId.ContentId} {eventId.Id}"
-                    : $"{eventId.ContentId} {eventId.Id} ({additionalName})"
+                        ? $"{eventId.ContentId} {eventId.Id}"
+                        : $"{eventId.ContentId} {eventId.Id} ({additionalName})"
                 };
             }
         }
@@ -559,6 +565,7 @@ public static unsafe class TypeResolver
         else if (Inherits<AtkComponentBase>(type))
         {
             var compBase = (AtkComponentBase*)address;
+
             if (compBase->UldManager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized) &&
                 compBase->UldManager.BaseType == AtkUldManagerBaseType.Component)
             {
@@ -657,11 +664,13 @@ public static unsafe class TypeResolver
         }
         else if (type == typeof(AgentInterface))
         {
-            var agent = (AgentInterface*)address;
+            var agent       = (AgentInterface*)address;
             var agentModule = AgentModule.Instance();
+
             for (var i = 0; i < agentModule->Agents.Length; i++)
             {
                 var ptr = agentModule->Agents.GetPointer(i);
+
                 if (ptr->Value != null && ptr->Value == agent)
                 {
                     nodeOptions = nodeOptions.WithTitle($"{type.FullName} ({(AgentId)i})");
@@ -670,9 +679,6 @@ public static unsafe class TypeResolver
             }
         }
 
-        nodeOptions = nodeOptions with
-        {
-            ResolvedInheritedTypeAddresses = nodeOptions.ResolvedInheritedTypeAddresses.With(address)
-        };
+        nodeOptions = nodeOptions with { ResolvedInheritedTypeAddresses = nodeOptions.ResolvedInheritedTypeAddresses.With(address) };
     }
 }

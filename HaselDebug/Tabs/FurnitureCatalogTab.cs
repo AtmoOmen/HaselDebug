@@ -15,18 +15,18 @@ namespace HaselDebug.Tabs;
 [RegisterSingleton<IDebugTab>(Duplicate = DuplicateStrategy.Append), AutoConstruct]
 public unsafe partial class FurnitureCatalogTab : DebugTab
 {
-    private readonly IServiceProvider _serviceProvider;
-    private readonly ITextureProvider _textureProvider;
-    private readonly TextService _textService;
-    private bool _isInitialized;
-    private FurnitureCatalogTable? _indoorTable;
-    private FurnitureCatalogTable? _outdoorTable;
-    private bool _wasInside;
-    private bool _wasOutside;
+    private readonly IServiceProvider       _serviceProvider;
+    private readonly ITextureProvider       _textureProvider;
+    private readonly TextService            _textService;
+    private          bool                   _isInitialized;
+    private          FurnitureCatalogTable? _indoorTable;
+    private          FurnitureCatalogTable? _outdoorTable;
+    private          bool                   _wasInside;
+    private          bool                   _wasOutside;
 
     private void Initialize()
     {
-        _indoorTable = ActivatorUtilities.CreateInstance<FurnitureCatalogTable>(_serviceProvider, HousingTerritoryType.Indoor);
+        _indoorTable  = ActivatorUtilities.CreateInstance<FurnitureCatalogTable>(_serviceProvider, HousingTerritoryType.Indoor);
         _outdoorTable = ActivatorUtilities.CreateInstance<FurnitureCatalogTable>(_serviceProvider, HousingTerritoryType.Outdoor);
     }
 
@@ -42,10 +42,10 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
         if (housingManager == null)
             return;
 
-        var isInside = housingManager->IsInside();
+        var isInside  = housingManager->IsInside();
         var isOutside = housingManager->IsOutside();
 
-        var indoorTabFlags = ImGuiTabItemFlags.None;
+        var indoorTabFlags  = ImGuiTabItemFlags.None;
         var outdoorTabFlags = ImGuiTabItemFlags.None;
 
         if (_wasOutside && isInside)
@@ -58,31 +58,35 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
             outdoorTabFlags |= ImGuiTabItemFlags.SetSelected;
         }
 
-        _wasInside = isInside;
+        _wasInside  = isInside;
         _wasOutside = isOutside;
 
         if (!AgentHousingCatalogPreview.Instance()->IsAgentActive())
         {
             var showButton = isOutside || isInside;
-            var text = _textService.Translate("FurnitureCatalogTab.AlertText");
+            var text       = _textService.Translate("FurnitureCatalogTab.AlertText");
             var buttonText = _textService.Translate("FurnitureCatalogTab.OpenButton.Label", _textService.GetAddonText(isInside ? 6263u : 6264));
-            var style = ImGui.GetStyle();
-            var iconSize = ImStyle.TextLineHeight;
-            var outerSize = new Vector2(ImGui.GetContentRegionMax().X - style.FramePadding.X * 2, 0);
-            var innerWidth = outerSize.X
-                - iconSize
-                - style.ItemInnerSpacing.X * 2 // padding of icon
-                - style.ItemSpacing.X // spacing between icon and text
-                - style.ItemInnerSpacing.X * 2; // padding of text
-            outerSize.Y = style.FramePadding.Y * 2
-                + Math.Max(iconSize, ImGui.CalcTextSize(text, wrapWidth: innerWidth).Y) + style.ItemInnerSpacing.Y * 2 // line 1: icon/text
-                + (showButton // line 2: button
-                    ? (style.ItemSpacing.Y + ImGuiHelpers.GetButtonSize(buttonText).Y) // spacing between text and button + button
-                    : 0);
+            var style      = ImGui.GetStyle();
+            var iconSize   = ImStyle.TextLineHeight;
+            var outerSize  = new Vector2(ImGui.GetContentRegionMax().X - style.FramePadding.X * 2, 0);
+            var innerWidth = outerSize.X -
+                             iconSize    -
+                             style.ItemInnerSpacing.X * 2 // padding of icon
+                             -
+                             style.ItemSpacing.X // spacing between icon and text
+                             -
+                             style.ItemInnerSpacing.X * 2; // padding of text
+            outerSize.Y = style.FramePadding.Y * 2                                              +
+                          Math.Max(iconSize, ImGui.CalcTextSize(text, wrapWidth: innerWidth).Y) +
+                          style.ItemInnerSpacing.Y * 2 // line 1: icon/text
+                          +
+                          (showButton                                                            // line 2: button
+                              ? (style.ItemSpacing.Y + ImGuiHelpers.GetButtonSize(buttonText).Y) // spacing between text and button + button
+                              : 0);
 
             using (ImGuiUtilsEx.AlertBox("InfoBox", Color.FromHSV(0.527f, 1, 1), outerSize))
             {
-                if (ServiceLocator.TryGetService<ITextureProvider>(out var textureProvider))
+                if (ServiceProvider.TryGetService<ITextureProvider>(out var textureProvider))
                     textureProvider.DrawIcon(60071, iconSize);
                 else
                     ImGui.Dummy(new Vector2(iconSize));
@@ -91,11 +95,11 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
 
                 if (showButton && ImGui.Button(buttonText))
                 {
-                    var agent = AgentModule.Instance()->GetAgentByInternalId(AgentId.Housing);
+                    var agent       = AgentModule.Instance()->GetAgentByInternalId(AgentId.Housing);
                     var returnValue = stackalloc AtkValue[1];
-                    var values = stackalloc AtkValue[1];
+                    var values      = stackalloc AtkValue[1];
                     values[0].Type = AtkValueType.Int;
-                    values[0].Int = 4;
+                    values[0].Int  = 4;
                     agent->ReceiveEvent(returnValue, values, 1, 1);
                 }
             }
@@ -124,40 +128,45 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
 
     public readonly record struct FurnitureCatalogItem
     {
-        public Type SheetType { get; init; }
-        public uint RowId { get; init; }
-        public ItemHandle Item { get; init; }
-        public ushort ModelKey { get; init; }
-        public byte HousingItemCategory { get; init; }
-        public ushort Patch { get; init; }
-        public uint? FurnitureCatalogCategoryRowId { get; init; }
+        public Type       SheetType                     { get; init; }
+        public uint       RowId                         { get; init; }
+        public ItemHandle Item                          { get; init; }
+        public ushort     ModelKey                      { get; init; }
+        public byte       HousingItemCategory           { get; init; }
+        public ushort     Patch                         { get; init; }
+        public uint?      FurnitureCatalogCategoryRowId { get; init; }
 
-        public FurnitureCatalogItem(HousingFurniture row)
+        public FurnitureCatalogItem
+        (HousingFurniture row
+        )
         {
-            SheetType = typeof(HousingFurniture);
-            RowId = row.RowId;
-            Item = row.Item;
-            ModelKey = row.ModelKey;
+            SheetType           = typeof(HousingFurniture);
+            RowId               = row.RowId;
+            Item                = row.Item;
+            ModelKey            = row.ModelKey;
             HousingItemCategory = row.HousingItemCategory;
 
-            if (ServiceLocator.GetService<ExcelService>()?.TryFindRow<FurnitureCatalogItemList>(cRow => cRow.Item.RowId == row.Item.RowId, out var catalogItem) == true)
+            if (ServiceProvider.GetService<ExcelService>()?.TryFindRow<FurnitureCatalogItemList>(cRow => cRow.Item.RowId == row.Item.RowId, out var catalogItem) ==
+                true)
             {
-                Patch = catalogItem.Patch;
+                Patch                         = catalogItem.Patch;
                 FurnitureCatalogCategoryRowId = catalogItem.Category.RowId;
             }
         }
 
-        public FurnitureCatalogItem(HousingYardObject row)
+        public FurnitureCatalogItem
+        (HousingYardObject row
+        )
         {
-            SheetType = typeof(HousingYardObject);
-            RowId = row.RowId;
-            Item = row.Item.RowId;
-            ModelKey = row.ModelKey;
+            SheetType           = typeof(HousingYardObject);
+            RowId               = row.RowId;
+            Item                = row.Item.RowId;
+            ModelKey            = row.ModelKey;
             HousingItemCategory = row.HousingItemCategory;
 
-            if (ServiceLocator.GetService<ExcelService>()?.TryFindRow<YardCatalogItemList>(cRow => cRow.Item.RowId == row.Item.RowId, out var catalogItem) == true)
+            if (ServiceProvider.GetService<ExcelService>()?.TryFindRow<YardCatalogItemList>(cRow => cRow.Item.RowId == row.Item.RowId, out var catalogItem) == true)
             {
-                Patch = catalogItem.Patch;
+                Patch                         = catalogItem.Patch;
                 FurnitureCatalogCategoryRowId = catalogItem.Category.RowId;
             }
         }
@@ -166,16 +175,19 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
     [RegisterTransient, AutoConstruct]
     public unsafe partial class FurnitureCatalogTable : Table<FurnitureCatalogItem>
     {
-        private readonly IServiceProvider _serviceProvider;
-        private readonly ExcelService _excelService;
-        private HousingTerritoryType _houseTerritoryType;
+        private readonly IServiceProvider     _serviceProvider;
+        private readonly ExcelService         _excelService;
+        private          HousingTerritoryType _houseTerritoryType;
 
         [AutoPostConstruct]
-        public void Initialize(HousingTerritoryType housingTerritoryType)
+        public void Initialize
+        (HousingTerritoryType housingTerritoryType
+        )
         {
             _houseTerritoryType = housingTerritoryType;
 
-            Columns = [
+            Columns =
+            [
                 ActivatorUtilities.CreateInstance<RowIdColumn>(_serviceProvider),
                 ActivatorUtilities.CreateInstance<PatchColumn>(_serviceProvider),
                 ActivatorUtilities.CreateInstance<CategoryColumn>(_serviceProvider),
@@ -188,18 +200,20 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
             switch (_houseTerritoryType)
             {
                 case HousingTerritoryType.Indoor:
-                    Rows = [
+                    Rows =
+                    [
                         .. _excelService.GetSheet<HousingFurniture>()
-                        .Where(row => row.Item.RowId != 0 && row.Item.IsValid && row.Item.Value.Icon!= 0)
-                        .Select(row => new FurnitureCatalogItem(row))
+                            .Where(row => row.Item.RowId != 0 && row.Item.IsValid && row.Item.Value.Icon != 0)
+                            .Select(row => new FurnitureCatalogItem(row))
                     ];
                     break;
 
                 case HousingTerritoryType.Outdoor:
-                    Rows = [
+                    Rows =
+                    [
                         .. _excelService.GetSheet<HousingYardObject>()
-                        .Where(row => row.Item.RowId != 0 && row.Item.IsValid && row.Item.Value.Icon!= 0)
-                        .Select(row => new FurnitureCatalogItem(row))
+                            .Where(row => row.Item.RowId != 0 && row.Item.IsValid && row.Item.Value.Icon != 0)
+                            .Select(row => new FurnitureCatalogItem(row))
                     ];
                     break;
             }
@@ -219,12 +233,16 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
                 Flags |= ImGuiTableColumnFlags.DefaultSort | ImGuiTableColumnFlags.PreferSortDescending;
             }
 
-            public override int ToValue(FurnitureCatalogItem row)
+            public override int ToValue
+            (FurnitureCatalogItem row
+            )
             {
                 return (int)row.RowId;
             }
 
-            public override void DrawColumn(FurnitureCatalogItem row)
+            public override void DrawColumn
+            (FurnitureCatalogItem row
+            )
             {
                 if (ImGui.Selectable(ToName(row)))
                 {
@@ -232,10 +250,14 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
                         .OpenWindow(_serviceProvider);
                 }
 
-                ImGuiContextMenu.Draw($"{row.SheetType.Name}{row.RowId}RowIdContextMenu", builder =>
-                {
-                    builder.AddCopyRowId(row.RowId);
-                });
+                ImGuiContextMenu.Draw
+                (
+                    $"{row.SheetType.Name}{row.RowId}RowIdContextMenu",
+                    builder =>
+                    {
+                        builder.AddCopyRowId(row.RowId);
+                    }
+                );
             }
         }
 
@@ -249,12 +271,16 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
                 SetFixedWidth(50);
             }
 
-            public override int ToValue(FurnitureCatalogItem row)
+            public override int ToValue
+            (FurnitureCatalogItem row
+            )
             {
                 return row.Patch;
             }
 
-            public override string ToName(FurnitureCatalogItem row)
+            public override string ToName
+            (FurnitureCatalogItem row
+            )
             {
                 if (row.Patch == 0)
                     return string.Empty;
@@ -267,7 +293,7 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
         public partial class CategoryColumn : ColumnString<FurnitureCatalogItem>
         {
             private readonly ExcelService _excelService;
-            private readonly TextService _textService;
+            private readonly TextService  _textService;
 
             [AutoPostConstruct]
             private void Initialize()
@@ -276,9 +302,12 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
                 SetStretchWidth(1);
             }
 
-            public override string ToName(FurnitureCatalogItem row)
+            public override string ToName
+            (FurnitureCatalogItem row
+            )
             {
-                return row.FurnitureCatalogCategoryRowId.HasValue && _excelService.TryGetRow<FurnitureCatalogCategory>(row.FurnitureCatalogCategoryRowId.Value, out var category)
+                return row.FurnitureCatalogCategoryRowId.HasValue &&
+                       _excelService.TryGetRow<FurnitureCatalogCategory>(row.FurnitureCatalogCategoryRowId.Value, out var category)
                     ? category.Category.ToString()
                     : _textService.GetAddonText(1562); // None
             }
@@ -287,34 +316,40 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
         [RegisterTransient, AutoConstruct]
         public partial class ItemColumn : ColumnString<FurnitureCatalogItem>
         {
-            private readonly ItemService _itemService;
-            private readonly UnlocksTabUtils _unlocksTabUtils;
-            private HousingTerritoryType _housingTerritoryType;
+            private readonly ItemService          _itemService;
+            private readonly UnlocksTabUtils      _unlocksTabUtils;
+            private          HousingTerritoryType _housingTerritoryType;
 
             [AutoPostConstruct]
-            private void Initialize(HousingTerritoryType housingTerritoryType)
+            private void Initialize
+            (HousingTerritoryType housingTerritoryType
+            )
             {
                 _housingTerritoryType = housingTerritoryType;
-                LabelKey = "ItemColumn.Label";
+                LabelKey              = "ItemColumn.Label";
                 SetStretchWidth(2);
             }
 
-            public override string ToName(FurnitureCatalogItem row)
+            public override string ToName
+            (FurnitureCatalogItem row
+            )
             {
                 return _itemService.GetItemName(row.Item).ToString();
             }
 
-            public override void DrawColumn(FurnitureCatalogItem row)
+            public override void DrawColumn
+            (FurnitureCatalogItem row
+            )
             {
                 var housingManager = HousingManager.Instance();
-                var agent = AgentHousingCatalogPreview.Instance();
+                var agent          = AgentHousingCatalogPreview.Instance();
                 if (housingManager == null || agent == null)
                     return;
 
                 ref var temporaryObject = ref Unsafe.NullRef<HousingTemporaryObject>();
-                var tabName = string.Empty;
-                var isInTerritory = housingManager->GetCurrentHousingTerritoryType() == _housingTerritoryType;
-                byte kind = 0;
+                var     tabName         = string.Empty;
+                var     isInTerritory   = housingManager->GetCurrentHousingTerritoryType() == _housingTerritoryType;
+                byte    kind            = 0;
 
                 switch (_housingTerritoryType)
                 {
@@ -335,14 +370,17 @@ public unsafe partial class FurnitureCatalogTab : DebugTab
                 }
 
                 var disabled = !agent->IsAgentActive() || !isInTerritory || kind == 0 || Unsafe.IsNullRef(in temporaryObject);
+
                 if (_unlocksTabUtils.DrawSelectableItem(row.Item, row.Item.ItemId.ToString()) && !disabled)
                 {
-                    temporaryObject.SetData(
+                    temporaryObject.SetData
+                    (
                         kind,
                         row.ModelKey,
                         row.HousingItemCategory,
                         AgentHousingCatalogPreview.Instance()->SelectedStainId,
-                        UIModule.Instance()->IsPadModeEnabled());
+                        UIModule.Instance()->IsPadModeEnabled()
+                    );
                 }
             }
         }

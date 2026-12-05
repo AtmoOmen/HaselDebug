@@ -7,57 +7,90 @@ namespace HaselDebug.Extensions;
 
 public static unsafe class ImGuiContextMenuBuilderExtensions
 {
-    public static void AddCopyRowId(this ImGuiContextMenuBuilder builder, uint rowId)
+    public static void AddCopyRowId
+    (this ImGuiContextMenuBuilder builder,
+        uint                      rowId
+    )
     {
-        builder.Add(new ImGuiContextMenuEntry()
-        {
-            Visible = rowId != 0,
-            Label = ServiceLocator.GetService<TextService>()?.Translate("ContextMenu.CopyRowId") ?? "Copy RowId",
-            ClickCallback = () => ImGui.SetClipboardText(rowId.ToString())
-        });
+        builder.Add
+        (
+            new ImGuiContextMenuEntry()
+            {
+                Visible       = rowId != 0,
+                Label         = ServiceProvider.GetService<TextService>()?.Translate("ContextMenu.CopyRowId") ?? "Copy RowId",
+                ClickCallback = () => ImGui.SetClipboardText(rowId.ToString())
+            }
+        );
     }
 
-    public static void AddCopyName(this ImGuiContextMenuBuilder builder, string name)
+    public static void AddCopyName
+    (this ImGuiContextMenuBuilder builder,
+        string                    name
+    )
     {
-        builder.Add(new ImGuiContextMenuEntry()
-        {
-            Visible = !string.IsNullOrEmpty(name),
-            Label = ServiceLocator.GetService<TextService>()?.Translate("ContextMenu.CopyName") ?? "Copy Name",
-            ClickCallback = () => ImGui.SetClipboardText(name)
-        });
+        builder.Add
+        (
+            new ImGuiContextMenuEntry()
+            {
+                Visible       = !string.IsNullOrEmpty(name),
+                Label         = ServiceProvider.GetService<TextService>()?.Translate("ContextMenu.CopyName") ?? "Copy Name",
+                ClickCallback = () => ImGui.SetClipboardText(name)
+            }
+        );
     }
 
-    public static void AddCopyAddress(this ImGuiContextMenuBuilder builder, nint address)
+    public static void AddCopyAddress
+    (this ImGuiContextMenuBuilder builder,
+        nint                      address
+    )
     {
-        builder.Add(new ImGuiContextMenuEntry()
-        {
-            Visible = address != 0,
-            Label = ServiceLocator.GetService<TextService>()?.Translate("ContextMenu.CopyAddress") ?? "Copy Address",
-            ClickCallback = () => ImGui.SetClipboardText(address.ToString("X"))
-        });
+        builder.Add
+        (
+            new ImGuiContextMenuEntry()
+            {
+                Visible       = address != 0,
+                Label         = ServiceProvider.GetService<TextService>()?.Translate("ContextMenu.CopyAddress") ?? "Copy Address",
+                ClickCallback = () => ImGui.SetClipboardText(address.ToString("X"))
+            }
+        );
     }
 
-    public static void AddCopyValueString(this ImGuiContextMenuBuilder builder, string text)
+    public static void AddCopyValueString
+    (this ImGuiContextMenuBuilder builder,
+        string                    text
+    )
     {
-        builder.Add(new ImGuiContextMenuEntry()
-        {
-            Visible = !string.IsNullOrEmpty(text),
-            Label = ServiceLocator.GetService<TextService>()?.Translate("ContextMenu.CopyValueString", text) ?? $"Copy {text}",
-            ClickCallback = () => ImGui.SetClipboardText(text)
-        });
+        builder.Add
+        (
+            new ImGuiContextMenuEntry()
+            {
+                Visible       = !string.IsNullOrEmpty(text),
+                Label         = ServiceProvider.GetService<TextService>()?.Translate("ContextMenu.CopyValueString", text) ?? $"Copy {text}",
+                ClickCallback = () => ImGui.SetClipboardText(text)
+            }
+        );
     }
 
-    public static void AddViewOutfitGlamourReadyItems(this ImGuiContextMenuBuilder builder, ItemHandle item)
+    public static void AddViewOutfitGlamourReadyItems
+    (this ImGuiContextMenuBuilder builder,
+        ItemHandle                item
+    )
     {
         builder.Add(new ViewOutfitGlamourReadyItemsContextMenuEntry(item));
     }
 
-    public static void AddRestoreItem(this ImGuiContextMenuBuilder builder, ItemHandle item)
+    public static void AddRestoreItem
+    (this ImGuiContextMenuBuilder builder,
+        ItemHandle                item
+    )
     {
         builder.Add(new RestoreItemContextMenuEntry(item));
     }
 
-    private readonly struct ViewOutfitGlamourReadyItemsContextMenuEntry(ItemHandle item) : IImGuiContextMenuEntry
+    private readonly struct ViewOutfitGlamourReadyItemsContextMenuEntry
+    (
+        ItemHandle item
+    ) : IImGuiContextMenuEntry
     {
         public bool Visible
         {
@@ -75,21 +108,23 @@ public static unsafe class ImGuiContextMenuBuilderExtensions
                 if (!TryGetAddon<AtkUnitBase>("MiragePrismPrismBox", out var _))
                     return false;
 
-                if (!ServiceLocator.TryGetService<ExcelService>(out var excelService) || !excelService.GetSheet<MirageStoreSetItemLookup>().HasRow(item.ItemId))
+                if (!ServiceProvider.TryGetService<ExcelService>(out var excelService) || !excelService.GetSheet<MirageStoreSetItemLookup>().HasRow(item.ItemId))
                     return false;
 
                 return GetInventoryItem() != null;
             }
         }
 
-        public bool Enabled => true;
-        public bool Selected => false;
-        public string Label => ServiceLocator.GetService<TextService>()?.GetAddonText(15635) ?? "View Outfit Glamour-ready Items";
-        public bool LoseFocusOnClick => false;
-        public Action? ClickCallback => OnClick;
-        public Action? HoverCallback => null;
+        public bool    Enabled          => true;
+        public bool    Selected         => false;
+        public string  Label            => ServiceProvider.GetService<TextService>()?.GetAddonText(15635) ?? "View Outfit Glamour-ready Items";
+        public bool    LoseFocusOnClick => false;
+        public Action? ClickCallback    => OnClick;
+        public Action? HoverCallback    => null;
 
-        public void Draw(IterationArgs args)
+        public void Draw
+        (IterationArgs args
+        )
         {
             // TODO: this sucks, lol
 
@@ -100,6 +135,7 @@ public static unsafe class ImGuiContextMenuBuilderExtensions
                 if (LoseFocusOnClick)
                     ImGui.SetWindowFocus();
             }
+
             if (ImGui.IsItemHovered())
                 HoverCallback?.Invoke();
         }
@@ -145,7 +181,10 @@ public static unsafe class ImGuiContextMenuBuilderExtensions
         }
     }
 
-    private struct RestoreItemContextMenuEntry(ItemHandle item) : IImGuiContextMenuEntry
+    private struct RestoreItemContextMenuEntry
+    (
+        ItemHandle item
+    ) : IImGuiContextMenuEntry
     {
         public bool Visible
         {
@@ -165,14 +204,16 @@ public static unsafe class ImGuiContextMenuBuilderExtensions
             }
         }
 
-        public bool Enabled => true;
-        public bool Selected => false;
-        public string Label => ServiceLocator.GetService<TextService>()?.GetAddonText(11904) ?? "Restore Item";
-        public bool LoseFocusOnClick => false;
-        public Action? ClickCallback => OnClick;
-        public Action? HoverCallback => null;
+        public bool    Enabled          => true;
+        public bool    Selected         => false;
+        public string  Label            => ServiceProvider.GetService<TextService>()?.GetAddonText(11904) ?? "Restore Item";
+        public bool    LoseFocusOnClick => false;
+        public Action? ClickCallback    => OnClick;
+        public Action? HoverCallback    => null;
 
-        public void Draw(IterationArgs args)
+        public void Draw
+        (IterationArgs args
+        )
         {
             // TODO: this sucks, lol
 
@@ -183,6 +224,7 @@ public static unsafe class ImGuiContextMenuBuilderExtensions
                 if (LoseFocusOnClick)
                     ImGui.SetWindowFocus();
             }
+
             if (ImGui.IsItemHovered())
                 HoverCallback?.Invoke();
         }

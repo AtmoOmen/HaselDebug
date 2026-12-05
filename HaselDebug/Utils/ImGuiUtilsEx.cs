@@ -8,18 +8,22 @@ public static unsafe class ImGuiUtilsEx
 {
     private static int TexDisplayStyle = 0;
 
-    public static bool EnumCombo<T>(string label, ref T refValue, bool flagCombo = false) where T : Enum
+    public static bool EnumCombo<T>
+    (string   label,
+        ref T refValue,
+        bool  flagCombo = false
+    ) where T : Enum
     {
         if (flagCombo)
         {
-            var size = typeof(T).GetEnumUnderlyingType().SizeOf();
+            var size  = typeof(T).GetEnumUnderlyingType().SizeOf();
             var names = new List<string>();
 
             for (var bit = 0; bit < size * 8; bit++)
             {
-                var intRefValue = Convert.ToInt32(refValue);
+                var intRefValue  = Convert.ToInt32(refValue);
                 var intFlagValue = 1 << bit;
-                var hasFlag = (intRefValue & intFlagValue) != 0;
+                var hasFlag      = (intRefValue & intFlagValue) != 0;
                 if (hasFlag)
                     names.Add(Enum.GetName(refValue.GetType(), intFlagValue) ?? $"Unk{bit}");
             }
@@ -29,9 +33,9 @@ public static unsafe class ImGuiUtilsEx
 
             for (var bit = 0; bit < size * 8; bit++)
             {
-                var intRefValue = Convert.ToInt32(refValue);
+                var intRefValue  = Convert.ToInt32(refValue);
                 var intFlagValue = 1 << bit;
-                var hasFlag = (intRefValue & intFlagValue) != 0;
+                var hasFlag      = (intRefValue & intFlagValue) != 0;
 
                 if (ImGui.Selectable($"[{bit}] {Enum.GetName(refValue.GetType(), intFlagValue) ?? $"Unk{bit}"}", hasFlag))
                 {
@@ -66,33 +70,40 @@ public static unsafe class ImGuiUtilsEx
         return false;
     }
 
-    private static string GetPartLabel(AtkUldPart part)
+    private static string GetPartLabel
+    (AtkUldPart part
+    )
     {
         var texPath = part.UldAsset->AtkTexture.TextureType switch
         {
-            TextureType.Resource => part.UldAsset->AtkTexture.Resource->TexFileResourceHandle->ResourceHandle.FileName.ToString(),
+            TextureType.Resource      => part.UldAsset->AtkTexture.Resource->TexFileResourceHandle->ResourceHandle.FileName.ToString(),
             TextureType.KernelTexture => "KernelTexture",
-            _ => "N/A"
+            _                         => "N/A"
         };
 
         return $"{texPath} | U: {part.U} V: {part.V} | W: {part.Width} H: {part.Height}";
     }
 
-    public static bool PartListSelector(IServiceProvider serviceProvider, AtkUldPartsList* partsList, ref uint partId)
+    public static bool PartListSelector
+    (IServiceProvider    serviceProvider,
+        AtkUldPartsList* partsList,
+        ref uint         partId
+    )
     {
         if (partsList == null || partId > partsList->PartCount)
             return false;
 
         ref var currentPart = ref partsList->Parts[partId];
-        var changed = false;
+        var     changed     = false;
 
-        PrintFieldValuePairs(
+        PrintFieldValuePairs
+        (
             ("PartId", partId.ToString()),
             ("Position", $"({currentPart.U}, {currentPart.V})"),
             ("Size", $"{currentPart.Width}x{currentPart.Height}")
         );
 
-        var asset = currentPart.UldAsset;
+        var asset   = currentPart.UldAsset;
         var texType = asset->AtkTexture.TextureType;
 
         if (!asset->AtkTexture.IsTextureReady())
@@ -102,22 +113,18 @@ public static unsafe class ImGuiUtilsEx
         }
 
         var kernelTexture = asset->AtkTexture.GetKernelTexture();
+
         if (kernelTexture == null)
         {
             ImGui.Text("No KernelTexture"u8);
             return changed;
         }
 
-        if (!ServiceLocator.TryGetService<DebugRenderer>(out var debugRenderer))
+        if (!ServiceProvider.TryGetService<DebugRenderer>(out var debugRenderer))
             return changed;
 
-        var tex = asset->AtkTexture.GetKernelTexture();
-        var nodeOptions = new NodeOptions
-        {
-            AddressPath = new AddressPath((nint)asset),
-            DefaultOpen = true,
-            Title = "Preview"
-        };
+        var tex         = asset->AtkTexture.GetKernelTexture();
+        var nodeOptions = new NodeOptions { AddressPath = new AddressPath((nint)asset), DefaultOpen = true, Title = "Preview" };
 
         using var node = debugRenderer.DrawTreeNode(nodeOptions);
         if (!node)
@@ -143,7 +150,7 @@ public static unsafe class ImGuiUtilsEx
 
         if (TexDisplayStyle == 1)
         {
-            var pos = ImCursor.Position;
+            var pos       = ImCursor.Position;
             var screenPos = ImCursor.ScreenPosition;
 
             ImGui.Image(new ImTextureID(tex->D3D11ShaderResourceView), size);
@@ -153,17 +160,19 @@ public static unsafe class ImGuiUtilsEx
 
             for (var i = 0u; i < partsList->PartCount; i++)
             {
-                var part = partsList->Parts[i];
-                var partPos = new Vector2(part.U, part.V) * version;
-                var partSize = new Vector2(part.Width, part.Height) * version;
+                var part         = partsList->Parts[i];
+                var partPos      = new Vector2(part.U,     part.V)      * version;
+                var partSize     = new Vector2(part.Width, part.Height) * version;
                 var partSelected = i == partId;
 
-                drawList.AddRect(
+                drawList.AddRect
+                (
                     screenPos + partPos,
                     screenPos + partPos + partSize,
                     partSelected
                         ? Color.Gold.ToUInt()
-                        : Color.Text200.ToUInt());
+                        : Color.Text200.ToUInt()
+                );
 
                 ImCursor.Position = pos + partPos;
                 ImGui.Dummy(partSize);
@@ -171,59 +180,79 @@ public static unsafe class ImGuiUtilsEx
 
                 if (ImGui.IsItemHovered() || ImGui.IsPopupOpen(popupKey))
                 {
-                    var text = $"#{i}";
+                    var text     = $"#{i}";
                     var textSize = ImGui.CalcTextSize(text);
-                    var textPos = screenPos + partPos + partSize / 2f - textSize / 2f;
+                    var textPos  = screenPos + partPos + partSize / 2f - textSize / 2f;
 
-                    drawList.AddRectFilled(
-                        screenPos + partPos + Vector2.One,
+                    drawList.AddRectFilled
+                    (
+                        screenPos                      + partPos + Vector2.One,
                         screenPos + partPos + partSize - Vector2.One,
-                        (Color.Black with { A = 0.5f }).ToUInt());
+                        (Color.Black with { A = 0.5f }).ToUInt()
+                    );
 
-                    drawList.AddText(
+                    drawList.AddText
+                    (
                         textPos - Vector2.One,
                         Color.Black.ToUInt(),
-                        text);
+                        text
+                    );
 
-                    drawList.AddText(
+                    drawList.AddText
+                    (
                         textPos + Vector2.One,
                         Color.Black.ToUInt(),
-                        text);
+                        text
+                    );
 
-                    drawList.AddText(
+                    drawList.AddText
+                    (
                         textPos,
                         Color.Gold.ToUInt(),
-                        text);
+                        text
+                    );
                 }
 
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
                 {
-                    partId = i;
+                    partId  =  i;
                     changed |= true;
                 }
 
-                ImGuiContextMenu.Draw(popupKey, builder =>
-                {
-                    builder.Add(new ImGuiContextMenuEntry()
+                ImGuiContextMenu.Draw
+                (
+                    popupKey,
+                    builder =>
                     {
-                        Label = "Copy PartId",
-                        ClickCallback = () => ImGui.SetClipboardText(i.ToString())
-                    });
-                    builder.Add(new ImGuiContextMenuEntry()
-                    {
-                        Label = "Copy Position",
-                        ClickCallback = () => ImGui.SetClipboardText(ImGui.IsKeyDown(ImGuiKey.LeftShift)
-                            ? $"new Vector2({part.U}, {part.V})"
-                            : $"({part.U}, {part.V})")
-                    });
-                    builder.Add(new ImGuiContextMenuEntry()
-                    {
-                        Label = "Copy Size",
-                        ClickCallback = () => ImGui.SetClipboardText(ImGui.IsKeyDown(ImGuiKey.LeftShift)
-                            ? $"new Vector2({part.Width}, {part.Height})"
-                            : $"{part.Width}x{part.Height}")
-                    });
-                });
+                        builder.Add(new ImGuiContextMenuEntry() { Label = "Copy PartId", ClickCallback = () => ImGui.SetClipboardText(i.ToString()) });
+                        builder.Add
+                        (
+                            new ImGuiContextMenuEntry()
+                            {
+                                Label = "Copy Position",
+                                ClickCallback = () => ImGui.SetClipboardText
+                                (
+                                    ImGui.IsKeyDown(ImGuiKey.LeftShift)
+                                        ? $"new Vector2({part.U}, {part.V})"
+                                        : $"({part.U}, {part.V})"
+                                )
+                            }
+                        );
+                        builder.Add
+                        (
+                            new ImGuiContextMenuEntry()
+                            {
+                                Label = "Copy Size",
+                                ClickCallback = () => ImGui.SetClipboardText
+                                (
+                                    ImGui.IsKeyDown(ImGuiKey.LeftShift)
+                                        ? $"new Vector2({part.Width}, {part.Height})"
+                                        : $"{part.Width}x{part.Height}"
+                                )
+                            }
+                        );
+                    }
+                );
             }
 
             ImCursor.Position = posAfter;
@@ -243,16 +272,17 @@ public static unsafe class ImGuiUtilsEx
                     maxPartWidth = part.Width * version;
             }
 
-            ImGui.TableSetupColumn("PartId"u8, ImGuiTableColumnFlags.WidthFixed, 40);
+            ImGui.TableSetupColumn("PartId"u8,  ImGuiTableColumnFlags.WidthFixed, 40);
             ImGui.TableSetupColumn("Texture"u8, ImGuiTableColumnFlags.WidthFixed, maxPartWidth);
-            ImGui.TableSetupColumn("Info"u8, ImGuiTableColumnFlags.WidthStretch);
+            ImGui.TableSetupColumn("Info"u8,    ImGuiTableColumnFlags.WidthStretch);
             ImGui.TableHeadersRow();
 
             for (var i = 0u; i < partsList->PartCount; i++)
             {
-                ref var part = ref partsList->Parts[i];
-                var selected = i == partId;
-                var partPath = string.Empty;
+                ref var part     = ref partsList->Parts[i];
+                var     selected = i == partId;
+                var     partPath = string.Empty;
+
                 if (part.UldAsset != null && part.UldAsset->AtkTexture.TextureType == TextureType.Resource)
                 {
                     partPath = part.UldAsset->AtkTexture.Resource->TexFileResourceHandle->ResourceHandle.FileName.ToString();
@@ -268,15 +298,17 @@ public static unsafe class ImGuiUtilsEx
                 ImGui.TableNextColumn(); // Texture
                 if (selected) ImGui.TableSetBgColor(ImGuiTableBgTarget.CellBg, (Color.Gold with { A = 0.5f }).ToUInt());
 
-                ImGui.Image(
+                ImGui.Image
+                (
                     new ImTextureID(tex->D3D11ShaderResourceView),
-                    new Vector2(part.Width, part.Height) * version,
-                    new Vector2(part.U, part.V) * version / size,
-                    new Vector2(part.U + part.Width, part.V + part.Height) * version / size);
+                    new Vector2(part.Width, part.Height)                             * version,
+                    new Vector2(part.U,              part.V)               * version / size,
+                    new Vector2(part.U + part.Width, part.V + part.Height) * version / size
+                );
 
                 if (ImGui.IsItemClicked(ImGuiMouseButton.Left))
                 {
-                    partId = i;
+                    partId  =  i;
                     changed |= true;
                 }
 
@@ -286,42 +318,59 @@ public static unsafe class ImGuiUtilsEx
                 ImGui.Text("Path:\t\t\t");
                 ImGui.SameLine();
                 var x = ImCursor.X;
-                ImGuiUtils.DrawCopyableText(partPath, new CopyableTextOptions()
-                {
-                    CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
-                                   ? partPath
-                                   : null
-                });
+                ImGuiUtils.DrawCopyableText
+                (
+                    partPath,
+                    new CopyableTextOptions()
+                    {
+                        CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
+                            ? partPath
+                            : null
+                    }
+                );
 
                 ImGui.Text("Position:");
                 ImGui.SameLine();
                 ImCursor.X = x;
-                ImGuiUtils.DrawCopyableText($"({part.U}, {part.V})", new CopyableTextOptions()
-                {
-                    CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
-                        ? $"new Vector2({part.U}, {part.V})"
-                        : null
-                });
+                ImGuiUtils.DrawCopyableText
+                (
+                    $"({part.U}, {part.V})",
+                    new CopyableTextOptions()
+                    {
+                        CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
+                            ? $"new Vector2({part.U}, {part.V})"
+                            : null
+                    }
+                );
 
                 ImGui.Text("Size:    ");
                 ImGui.SameLine();
                 ImCursor.X = x;
-                ImGuiUtils.DrawCopyableText($"{part.Width}x{part.Height}", new CopyableTextOptions()
-                {
-                    CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
-                        ? $"new Vector2({part.Width}, {part.Height})"
-                        : null
-                });
+                ImGuiUtils.DrawCopyableText
+                (
+                    $"{part.Width}x{part.Height}",
+                    new CopyableTextOptions()
+                    {
+                        CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift)
+                            ? $"new Vector2({part.Width}, {part.Height})"
+                            : null
+                    }
+                );
             }
         }
 
         return changed;
     }
 
-    public static void PrintFieldValuePair(string fieldName, string value, bool copy = true)
+    public static void PrintFieldValuePair
+    (string    fieldName,
+        string value,
+        bool   copy = true
+    )
     {
         ImGui.Text(fieldName + ":");
         ImCursor.SameLineSpace();
+
         if (copy)
         {
             ImGuiUtils.DrawCopyableText(value);
@@ -332,7 +381,9 @@ public static unsafe class ImGuiUtilsEx
         }
     }
 
-    public static void PrintFieldValuePairs(params (string FieldName, string Value)[] pairs)
+    public static void PrintFieldValuePairs
+    (params (string FieldName, string Value)[] pairs
+    )
     {
         for (var i = 0; i < pairs.Length; i++)
         {
@@ -347,7 +398,10 @@ public static unsafe class ImGuiUtilsEx
         }
     }
 
-    public static void PaddedSeparator(uint mask = 0b11, float padding = 5f)
+    public static void PaddedSeparator
+    (uint     mask    = 0b11,
+        float padding = 5f
+    )
     {
         if ((mask & 0b10) > 0)
         {
@@ -362,7 +416,11 @@ public static unsafe class ImGuiUtilsEx
         }
     }
 
-    public static ImRaii.ChildDisposable AlertBox(string id, Color color, Vector2 size)
+    public static ImRaii.ChildDisposable AlertBox
+    (string     id,
+        Color   color,
+        Vector2 size
+    )
     {
         var colors = ImRaii
             .PushColor(ImGuiCol.ChildBg, (color with { A = 0.1f }).ToUInt())
@@ -374,16 +432,21 @@ public static unsafe class ImGuiUtilsEx
         return child;
     }
 
-    private static void DrawAlert(string id, string text, GameIconLookup icon, Color color)
+    private static void DrawAlert
+    (string            id,
+        string         text,
+        GameIconLookup icon,
+        Color          color
+    )
     {
-        var maxWidth = ImStyle.ContentRegionAvail.X;
+        var maxWidth       = ImStyle.ContentRegionAvail.X;
         var innerTextWidth = maxWidth - ImStyle.FramePadding.X * 2 - ImStyle.ItemInnerSpacing.X * 2 - ImStyle.TextLineHeight;
-        var textSize = ImGui.CalcTextSize(text, wrapWidth: innerTextWidth);
-        var size = new Vector2(maxWidth, textSize.Y + ImStyle.FramePadding.Y * 2 + ImStyle.ItemInnerSpacing.Y * 2);
+        var textSize       = ImGui.CalcTextSize(text, wrapWidth: innerTextWidth);
+        var size           = new Vector2(maxWidth, textSize.Y + ImStyle.FramePadding.Y * 2 + ImStyle.ItemInnerSpacing.Y * 2);
 
         using (AlertBox(id, color, size))
         {
-            if (ServiceLocator.TryGetService<ITextureProvider>(out var textureProvider))
+            if (ServiceProvider.TryGetService<ITextureProvider>(out var textureProvider))
                 textureProvider.DrawIcon(icon, ImStyle.TextLineHeight);
             else
                 ImGui.Dummy(new Vector2(ImStyle.TextLineHeight));
@@ -392,17 +455,26 @@ public static unsafe class ImGuiUtilsEx
         }
     }
 
-    public static void DrawAlertInfo(string id, string text)
+    public static void DrawAlertInfo
+    (string    id,
+        string text
+    )
     {
         DrawAlert(id, text, 60071, Color.FromHSV(0.527f, 1, 1));
     }
 
-    public static void DrawAlertWarning(string id, string text)
+    public static void DrawAlertWarning
+    (string    id,
+        string text
+    )
     {
         DrawAlert(id, text, 60073, Color.FromHSV(0.138f, 1, 1));
     }
 
-    public static void DrawAlertError(string id, string text)
+    public static void DrawAlertError
+    (string    id,
+        string text
+    )
     {
         DrawAlert(id, text, 60074, Color.FromHSV(0, 1, 1));
     }

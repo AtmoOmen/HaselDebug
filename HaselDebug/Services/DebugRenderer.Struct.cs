@@ -18,7 +18,11 @@ namespace HaselDebug.Services;
 
 public unsafe partial class DebugRenderer
 {
-    private void DrawStruct(nint address, Type type, NodeOptions nodeOptions)
+    private void DrawStruct
+    (nint           address,
+        Type        type,
+        NodeOptions nodeOptions
+    )
     {
         nodeOptions = nodeOptions.WithAddress(address);
 
@@ -30,6 +34,7 @@ public unsafe partial class DebugRenderer
         if (type == typeof(AtkComponentTreeListItem) && nodeOptions.SeStringTitle == null && nodeOptions.Title == null)
         {
             var item = (AtkComponentTreeListItem*)address;
+
             if (item->StringValues.Count > 0)
             {
                 var str = HaselCommon.Extensions.CStringExtensions.AsReadOnlySeString(item->StringValues[0]);
@@ -39,13 +44,17 @@ public unsafe partial class DebugRenderer
         }
 
         using var disabled = ImRaii.Disabled(fields.Length == 0);
-        using var node = DrawTreeNode(nodeOptions.WithSeStringTitleIfNull(type.FullName ?? "Unknown Type Name"));
+        using var node     = DrawTreeNode(nodeOptions.WithSeStringTitleIfNull(type.FullName ?? "Unknown Type Name"));
         if (!node) return;
 
         DrawStructFields(address, fields, nodeOptions.ConsumeTreeNodeOptions());
     }
 
-    private void DrawStructFields(nint address, StructField[] fields, NodeOptions nodeOptions)
+    private void DrawStructFields
+    (nint             address,
+        StructField[] fields,
+        NodeOptions   nodeOptions
+    )
     {
         foreach (var (i, field) in fields.Index())
         {
@@ -53,21 +62,22 @@ public unsafe partial class DebugRenderer
         }
     }
 
-    private void DrawField(nint address, StructField structField, NodeOptions fieldNodeOptions)
+    private void DrawField
+    (nint           address,
+        StructField structField,
+        NodeOptions fieldNodeOptions
+    )
     {
-        var fieldInfo = structField.Field;
-        var offset = structField.Offset;
-        var parentType = structField.ParentType;
+        var fieldInfo    = structField.Field;
+        var offset       = structField.Offset;
+        var parentType   = structField.ParentType;
         var fieldAddress = address + offset;
-        var fieldType = fieldInfo.FieldType;
+        var fieldType    = fieldInfo.FieldType;
 
         DrawBitFields(fieldAddress, structField);
 
-        ImGuiUtils.DrawCopyableText($"[0x{offset:X}]", new()
-        {
-            CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift) ? $"{address + offset:X}" : $"0x{offset:X}",
-            TextColor = Color.Text600
-        });
+        ImGuiUtils.DrawCopyableText
+            ($"[0x{offset:X}]", new() { CopyText = ImGui.IsKeyDown(ImGuiKey.LeftShift) ? $"{address + offset:X}" : $"0x{offset:X}", TextColor = Color.Text600 });
 
         ImGui.SameLine();
 
@@ -77,7 +87,8 @@ public unsafe partial class DebugRenderer
         if ((fieldType == typeof(int) || fieldType == typeof(long)) && fieldInfo.Name.Contains("Timestamp"))
             fieldNodeOptions = fieldNodeOptions with { IsTimestampField = true };
 
-        if ((fieldType == typeof(short) || fieldType == typeof(int) || fieldType == typeof(ushort) || fieldType == typeof(uint)) && fieldInfo.Name.Contains("WorldId"))
+        if ((fieldType == typeof(short) || fieldType == typeof(int) || fieldType == typeof(ushort) || fieldType == typeof(uint)) &&
+            fieldInfo.Name.Contains("WorldId"))
             fieldNodeOptions = fieldNodeOptions with { IsWorldIdField = true };
 
         if (Attribute.IsDefined(fieldInfo, typeof(ObsoleteAttribute)) && fieldInfo.GetCustomAttribute<ObsoleteAttribute>() is ObsoleteAttribute obsoleteAttribute)
@@ -97,11 +108,8 @@ public unsafe partial class DebugRenderer
             ImGui.SameLine();
         }
 
-        ImGuiUtils.DrawCopyableText(fieldType.ReadableTypeName(), new()
-        {
-            CopyText = fieldType.ReadableTypeName(ImGui.IsKeyDown(ImGuiKey.LeftShift)),
-            TextColor = ColorType
-        });
+        ImGuiUtils.DrawCopyableText
+            (fieldType.ReadableTypeName(), new() { CopyText = fieldType.ReadableTypeName(ImGui.IsKeyDown(ImGuiKey.LeftShift)), TextColor = ColorType });
 
         ImGui.SameLine();
 
@@ -114,11 +122,11 @@ public unsafe partial class DebugRenderer
         }
 
         // internal FixedSizeArrays
-        if (fieldInfo.IsAssembly
-            && Attribute.IsDefined(fieldInfo, typeof(FixedSizeArrayAttribute))
-            && Attribute.IsDefined(fieldType, typeof(InlineArrayAttribute))
-            && fieldInfo.GetCustomAttribute<FixedSizeArrayAttribute>() is FixedSizeArrayAttribute fixedSizeArrayAttribute
-            && fieldType.GetCustomAttribute<InlineArrayAttribute>() is InlineArrayAttribute inlineArrayAttribute)
+        if (fieldInfo.IsAssembly                                                                                       &&
+            Attribute.IsDefined(fieldInfo, typeof(FixedSizeArrayAttribute))                                            &&
+            Attribute.IsDefined(fieldType, typeof(InlineArrayAttribute))                                               &&
+            fieldInfo.GetCustomAttribute<FixedSizeArrayAttribute>() is FixedSizeArrayAttribute fixedSizeArrayAttribute &&
+            fieldType.GetCustomAttribute<InlineArrayAttribute>() is InlineArrayAttribute inlineArrayAttribute)
         {
             DrawFieldName(structField, fieldInfo.Name[1..].FirstCharToUpper());
             DrawFixedSizeArray(fieldAddress, fieldType, fixedSizeArrayAttribute.IsString, fieldNodeOptions);
@@ -128,8 +136,9 @@ public unsafe partial class DebugRenderer
         // StdVector<>
         if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(StdVector<>))
         {
-            var underlyingType = fieldType.GenericTypeArguments[0];
+            var underlyingType     = fieldType.GenericTypeArguments[0];
             var underlyingTypeSize = underlyingType.SizeOf();
+
             if (underlyingTypeSize == 0)
             {
                 ImGui.TextColored(Color.Red, $"Can't get size of {underlyingType.Name}");
@@ -144,8 +153,9 @@ public unsafe partial class DebugRenderer
         // StdDeque<>
         if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(StdDeque<>))
         {
-            var underlyingType = fieldType.GenericTypeArguments[0];
+            var underlyingType     = fieldType.GenericTypeArguments[0];
             var underlyingTypeSize = underlyingType.SizeOf();
+
             if (underlyingTypeSize == 0)
             {
                 ImGui.TextColored(Color.Red, $"Can't get size of {underlyingType.Name}");
@@ -160,8 +170,9 @@ public unsafe partial class DebugRenderer
         // StdList<>
         if (fieldType.IsGenericType && fieldType.GetGenericTypeDefinition() == typeof(StdList<>))
         {
-            var underlyingType = fieldType.GenericTypeArguments[0];
+            var underlyingType     = fieldType.GenericTypeArguments[0];
             var underlyingTypeSize = underlyingType.SizeOf();
+
             if (underlyingTypeSize == 0)
             {
                 ImGui.TextColored(Color.Red, $"Can't get size of {underlyingType.Name}");
@@ -179,11 +190,13 @@ public unsafe partial class DebugRenderer
             DrawFieldName(structField);
             DrawPointerType(fieldAddress, fieldType, fieldNodeOptions);
             var unitBase = RaptureAtkUnitManager.Instance()->GetAddonById(*(ushort*)fieldAddress);
+
             if (unitBase != null)
             {
                 ImGui.SameLine();
                 _navigationService.DrawAddonLink(unitBase->Id, unitBase->NameString);
             }
+
             return;
         }
 
@@ -223,8 +236,9 @@ public unsafe partial class DebugRenderer
         if (Inherits<AtkUldManager>(parentType) && fieldType == typeof(AtkUldObjectInfo*) && fieldInfo.Name == nameof(AtkUldManager.Objects))
         {
             DrawFieldName(structField);
-            var uldManager = (AtkUldManager*)address;
+            var uldManager  = (AtkUldManager*)address;
             var objectCount = uldManager->ObjectCount;
+
             switch (uldManager->BaseType)
             {
                 case AtkUldManagerBaseType.Component:
@@ -341,6 +355,15 @@ public unsafe partial class DebugRenderer
             return;
         }
 
+        // AgentGrandCompanySupply.ItemArray
+        if (parentType == typeof(AgentGrandCompanySupply) && fieldType == typeof(GrandCompanyItem*) && fieldInfo.Name == nameof(AgentGrandCompanySupply.ItemArray))
+        {
+            DrawFieldName(structField);
+            var agent = (AgentGrandCompanySupply*)address;
+            DrawArray(new Span<GrandCompanyItem>(agent->ItemArray, agent->NumItems), fieldNodeOptions);
+            return;
+        }
+
         // ByteColor.RGBA
         if (parentType == typeof(ByteColor) && fieldType == typeof(uint) && fieldInfo.Name == nameof(ByteColor.RGBA))
         {
@@ -352,7 +375,7 @@ public unsafe partial class DebugRenderer
             ImGui.SameLine();
             ImGuiUtils.DrawCopyableText($"#{color.RGBA:X8}");
 
-            var abgr = BinaryPrimitives.ReverseEndianness(color.RGBA);
+            var abgr         = BinaryPrimitives.ReverseEndianness(color.RGBA);
             var currentTheme = RaptureAtkModule.Instance()->AtkUIColorHolder.ActiveColorThemeType;
 
             if (_excelService.TryFindRow<RawRow>("UIColor", row => row.ReadUInt32Column(currentTheme) == abgr, out var row))
@@ -363,11 +386,13 @@ public unsafe partial class DebugRenderer
 
             ImGui.SameLine();
             ImGui.Dummy(new Vector2(ImStyle.TextLineHeight));
-            ImGui.GetWindowDrawList().AddRectFilled(
+            ImGui.GetWindowDrawList().AddRectFilled
+            (
                 ImGui.GetItemRectMin(),
                 ImGui.GetItemRectMax(),
                 color.RGBA,
-                3);
+                3
+            );
             return;
         }
 
@@ -406,13 +431,11 @@ public unsafe partial class DebugRenderer
             DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(Vector2*)fieldAddress).ToString() });
             return;
         }
+
         if (fieldType == typeof(FFXIVClientStructs.FFXIV.Common.Math.Vector2))
         {
             DrawFieldName(structField);
-            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with
-            {
-                Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector2*)fieldAddress).ToString()
-            });
+            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector2*)fieldAddress).ToString() });
             return;
         }
 
@@ -423,13 +446,11 @@ public unsafe partial class DebugRenderer
             DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(Vector3*)fieldAddress).ToString() });
             return;
         }
+
         if (fieldType == typeof(FFXIVClientStructs.FFXIV.Common.Math.Vector3))
         {
             DrawFieldName(structField);
-            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with
-            {
-                Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector3*)fieldAddress).ToString()
-            });
+            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector3*)fieldAddress).ToString() });
             return;
         }
 
@@ -440,13 +461,11 @@ public unsafe partial class DebugRenderer
             DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(Vector4*)fieldAddress).ToString() });
             return;
         }
+
         if (fieldType == typeof(FFXIVClientStructs.FFXIV.Common.Math.Vector4))
         {
             DrawFieldName(structField);
-            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with
-            {
-                Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector4*)fieldAddress).ToString()
-            });
+            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with { Title = (*(FFXIVClientStructs.FFXIV.Common.Math.Vector4*)fieldAddress).ToString() });
             return;
         }
 
@@ -462,14 +481,19 @@ public unsafe partial class DebugRenderer
         {
             var guidString = (*(Guid*)fieldAddress).ToString();
             DrawFieldName(structField);
-            DrawPointerType(fieldAddress, fieldType, fieldNodeOptions with
-            {
-                Title = guidString,
-                DrawContextMenu = (nodeOptions, builder) =>
+            DrawPointerType
+            (
+                fieldAddress,
+                fieldType,
+                fieldNodeOptions with
                 {
-                    builder.AddCopyValueString(guidString);
+                    Title = guidString,
+                    DrawContextMenu = (nodeOptions, builder) =>
+                    {
+                        builder.AddCopyValueString(guidString);
+                    }
                 }
-            });
+            );
             return;
         }
 
@@ -484,16 +508,20 @@ public unsafe partial class DebugRenderer
         }
     }
 
-    private void DrawFieldName(StructField structField, string? fieldNameOverride = null)
+    private void DrawFieldName
+    (StructField structField,
+        string?  fieldNameOverride = null
+    )
     {
-        var fieldInfo = structField.Field;
-        var name = fieldNameOverride ?? fieldInfo.Name;
-        var fullName = $"{fieldInfo.DeclaringType?.FullName}.{fieldInfo.Name}";
+        var fieldInfo     = structField.Field;
+        var name          = fieldNameOverride ?? fieldInfo.Name;
+        var fullName      = $"{fieldInfo.DeclaringType?.FullName}.{fieldInfo.Name}";
         var expansionName = structField.Expansion is { } expansion ? $"{expansion.DeclaringType?.FullName}.{expansion.Name}" : null;
-        var hasDoc = HasDocumentation(fullName) || HasDocumentation(expansionName);
-        var startPos = ImCursor.ScreenPosition;
+        var hasDoc        = HasDocumentation(fullName) || HasDocumentation(expansionName);
+        var startPos      = ImCursor.ScreenPosition;
 
-        ImGuiUtils.DrawCopyableText(name, new CopyableTextOptions() { NoTooltip = true, TextColor = fieldInfo.IsPrivate ? ColorFieldName with { A = 0.67f } : ColorFieldName });
+        ImGuiUtils.DrawCopyableText
+            (name, new CopyableTextOptions() { NoTooltip = true, TextColor = fieldInfo.IsPrivate ? ColorFieldName with { A = 0.67f } : ColorFieldName });
 
         if (hasDoc)
         {
@@ -542,13 +570,16 @@ public unsafe partial class DebugRenderer
         ImGui.SameLine();
     }
 
-    private static void DrawFieldSource(StructField field)
+    private static void DrawFieldSource
+    (StructField field
+    )
     {
         if (field.Original == null && field.Expansion == null)
             return;
 
         var label = "[FFCS]";
         var color = Color.Text600;
+
         if (field.Expansion != null)
         {
             label = field.Original != null ? "[FFCS + 扩展]" : "[扩展]";
@@ -557,6 +588,7 @@ public unsafe partial class DebugRenderer
 
         ImGui.SameLine();
         ImGui.TextColored(color, label);
+
         if (ImGui.IsItemHovered())
         {
             using var tooltip = ImRaii.Tooltip();
