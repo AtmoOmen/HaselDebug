@@ -14,17 +14,17 @@ namespace HaselDebug.Tabs;
 [RegisterSingleton<IDebugTab>(Duplicate = DuplicateStrategy.Append), AutoConstruct]
 public unsafe partial class AgentsTab : DebugTab
 {
-    private readonly IServiceProvider _serviceProvider;
-    private readonly TextService _textService;
-    private readonly LanguageProvider _languageProvider;
-    private readonly TypeService _typeService;
-    private readonly DebugRenderer _debugRenderer;
+    private readonly IServiceProvider       _serviceProvider;
+    private readonly TextService            _textService;
+    private readonly LanguageProvider       _languageProvider;
+    private readonly TypeService            _typeService;
+    private readonly DebugRenderer          _debugRenderer;
     private readonly PinnedInstancesService _pinnedInstances;
-    private readonly WindowManager _windowManager;
-    private readonly NavigationService _navigationService;
+    private readonly WindowManager          _windowManager;
+    private readonly NavigationService      _navigationService;
 
-    private AgentId _selectedAgentId = AgentId.Lobby;
-    private string _agentNameSearchTerm = string.Empty;
+    private AgentId _selectedAgentId     = AgentId.Lobby;
+    private string  _agentNameSearchTerm = string.Empty;
 
     public override bool DrawInChild => false;
 
@@ -49,10 +49,12 @@ public unsafe partial class AgentsTab : DebugTab
         if (!sidebarchild) return;
 
         ImGui.SetNextItemWidth(-1);
-        var hasSearchTermChanged = ImGui.InputTextWithHint("##TextSearch", _textService.Translate("SearchBar.Hint"), ref _agentNameSearchTerm, 256, ImGuiInputTextFlags.AutoSelectAll);
+        var hasSearchTermChanged = ImGui.InputTextWithHint
+            ("##TextSearch", _textService.Translate("SearchBar.Hint"), ref _agentNameSearchTerm, 256, ImGuiInputTextFlags.AutoSelectAll);
         var hasSearchTerm = !string.IsNullOrWhiteSpace(_agentNameSearchTerm);
 
-        using var table = ImRaii.Table("AgentsTable"u8, 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings, new Vector2(300, -1));
+        using var table = ImRaii.Table
+            ("AgentsTable"u8, 3, ImGuiTableFlags.RowBg | ImGuiTableFlags.Borders | ImGuiTableFlags.ScrollY | ImGuiTableFlags.NoSavedSettings, new Vector2(300, -1));
         if (!table) return;
 
         ImGui.TableSetupColumn("Id"u8, ImGuiTableColumnFlags.WidthFixed, 40);
@@ -65,7 +67,7 @@ public unsafe partial class AgentsTab : DebugTab
 
         for (var i = 0; i < agentModule->Agents.Length; i++)
         {
-            var agent = agentModule->Agents[i];
+            var agent   = agentModule->Agents[i];
             var agentId = (AgentId)i;
             var (agentName, isAgentNameAddonName) = GetAgentName(agentId);
             var isActive = agent.Value->IsAgentActive();
@@ -88,57 +90,82 @@ public unsafe partial class AgentsTab : DebugTab
                     _selectedAgentId = agentId;
                 }
             }
-            ImGuiContextMenu.Draw($"ContextMenuAgent{i}", builder =>
-            {
-                var agentType = _typeService.GetAgentType(agentId);
-                var isPinned = _pinnedInstances.Contains(agentType);
 
-                builder.AddCopyName(agentId.ToString());
-                builder.AddCopyAddress((nint)agent.Value);
-
-                builder.AddSeparator();
-
-                builder.Add(new ImGuiContextMenuEntry()
+            ImGuiContextMenu.Draw
+            (
+                $"ContextMenuAgent{i}",
+                builder =>
                 {
-                    Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
-                    Label = _textService.Translate("ContextMenu.TabPopout"),
-                    ClickCallback = () => _windowManager.Open(ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent.Value, agentType, string.Empty))
-                });
+                    var agentType = _typeService.GetAgentType(agentId);
+                    var isPinned  = _pinnedInstances.Contains(agentType);
 
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Label = _textService.Translate("ContextMenu.GoToAddressInspector"),
-                    ClickCallback = () => _navigationService.NavigateTo(new AddressInspectorNavigation((nint)agent.Value, agentType != typeof(AgentInterface) ? (uint)agentType.SizeOf() : 0))
-                });
+                    builder.AddCopyName(agentId.ToString());
+                    builder.AddCopyAddress((nint)agent.Value);
 
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = !isPinned && agentType != typeof(AgentInterface),
-                    Label = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
-                    ClickCallback = () => _pinnedInstances.Add(agentType)
-                });
+                    builder.AddSeparator();
 
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = isPinned && agentType != typeof(AgentInterface),
-                    Label = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
-                    ClickCallback = () => _pinnedInstances.Remove(agentType)
-                });
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
+                            Label   = _textService.Translate("ContextMenu.TabPopout"),
+                            ClickCallback = () => _windowManager.Open
+                                (ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent.Value, agentType, string.Empty))
+                        }
+                    );
 
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = agent.Value->IsActivatable() && !agent.Value->IsAddonShown(),
-                    Label = _textService.Translate("ContextMenu.Agent.Show"),
-                    ClickCallback = () => agent.Value->Show()
-                });
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Label = _textService.Translate("ContextMenu.GoToAddressInspector"),
+                            ClickCallback = () => _navigationService.NavigateTo
+                                (new AddressInspectorNavigation((nint)agent.Value, agentType != typeof(AgentInterface) ? (uint)agentType.SizeOf() : 0))
+                        }
+                    );
 
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = agent.Value->IsActivatable() && agent.Value->IsAddonShown(),
-                    Label = _textService.Translate("ContextMenu.Agent.Hide"),
-                    ClickCallback = () => agent.Value->Hide()
-                });
-            });
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = !isPinned && agentType != typeof(AgentInterface),
+                            Label         = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
+                            ClickCallback = () => _pinnedInstances.Add(agentType)
+                        }
+                    );
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = isPinned && agentType != typeof(AgentInterface),
+                            Label         = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
+                            ClickCallback = () => _pinnedInstances.Remove(agentType)
+                        }
+                    );
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = agent.Value->IsActivatable() && !agent.Value->IsAddonShown(),
+                            Label         = _textService.Translate("ContextMenu.Agent.Show"),
+                            ClickCallback = () => agent.Value->Show()
+                        }
+                    );
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = agent.Value->IsActivatable() && agent.Value->IsAddonShown(),
+                            Label         = _textService.Translate("ContextMenu.Agent.Hide"),
+                            ClickCallback = () => agent.Value->Hide()
+                        }
+                    );
+                }
+            );
 
             ImGui.TableNextColumn(); // Active
             using (Color.Green.Push(ImGuiCol.Text, isActive))
@@ -146,7 +173,9 @@ public unsafe partial class AgentsTab : DebugTab
         }
     }
 
-    private (string, bool) GetAgentName(AgentId agentId)
+    private (string, bool) GetAgentName
+    (AgentId agentId
+    )
     {
         var name = Enum.GetName(agentId);
         if (!string.IsNullOrEmpty(name) && !name.StartsWith("Unk", StringComparison.Ordinal))
@@ -158,43 +187,74 @@ public unsafe partial class AgentsTab : DebugTab
         return (string.Empty, false);
     }
 
-    private void DrawAgent(AgentId agentId)
+    private void DrawAgent
+    (AgentId agentId
+    )
     {
         using var hostchild = ImRaii.Child("AgentChild", new Vector2(-1), true, ImGuiWindowFlags.NoSavedSettings);
 
-        var agent = AgentModule.Instance()->GetAgentByInternalId(agentId);
+        var agent     = AgentModule.Instance()->GetAgentByInternalId(agentId);
         var agentType = _typeService.GetAgentType(agentId);
 
-        _debugRenderer.DrawPointerType(agent, agentType, new NodeOptions()
+        using (ImRaii.Disabled(agent == null))
         {
-            DefaultOpen = true,
-            DrawContextMenu = (nodeOptions, builder) =>
+            if (ImGui.Button("Observe ReceiveEvent"))
             {
-                if (agentType.Name == "AgentInterface") return;
-
-                var isPinned = _pinnedInstances.Contains(agentType);
-
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
-                    Label = _textService.Translate("ContextMenu.TabPopout"),
-                    ClickCallback = () => _windowManager.Open(ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent, agentType, string.Empty))
-                });
-
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = !isPinned,
-                    Label = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
-                    ClickCallback = () => _pinnedInstances.Add(agentType)
-                });
-
-                builder.Add(new ImGuiContextMenuEntry()
-                {
-                    Visible = isPinned,
-                    Label = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
-                    ClickCallback = () => _pinnedInstances.Remove(agentType)
-                });
+                _windowManager.CreateOrOpen
+                (
+                    agentId + " - ReceiveEvent Observer",
+                    () => ActivatorUtilities.CreateInstance<AgentEventsObserverWindow>(_serviceProvider, agentId)
+                );
             }
-        });
+        }
+
+        ImGui.Separator();
+
+        _debugRenderer.DrawPointerType
+        (
+            agent,
+            agentType,
+            new NodeOptions()
+            {
+                DefaultOpen = true,
+                DrawContextMenu = (nodeOptions, builder) =>
+                {
+                    if (agentType.Name == "AgentInterface") return;
+
+                    var isPinned = _pinnedInstances.Contains(agentType);
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
+                            Label   = _textService.Translate("ContextMenu.TabPopout"),
+                            ClickCallback = () => _windowManager.Open
+                                (ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent, agentType, string.Empty))
+                        }
+                    );
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = !isPinned,
+                            Label         = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
+                            ClickCallback = () => _pinnedInstances.Add(agentType)
+                        }
+                    );
+
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
+                        {
+                            Visible       = isPinned,
+                            Label         = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
+                            ClickCallback = () => _pinnedInstances.Remove(agentType)
+                        }
+                    );
+                }
+            }
+        );
     }
 }

@@ -10,33 +10,35 @@ namespace HaselDebug.Services;
 
 public struct DrawAddonParams()
 {
-    public ushort AddonId { get; set; }
-    public string? AddonName { get; set; }
-    public List<Pointer<AtkResNode>>? NodePath { get; set; }
-    public bool Border { get; set; } = true;
-    public bool UseNavigationService { get; set; } = true;
+    public ushort                     AddonId              { get; set; }
+    public string?                    AddonName            { get; set; }
+    public List<Pointer<AtkResNode>>? NodePath             { get; set; }
+    public bool                       Border               { get; set; } = true;
+    public bool                       UseNavigationService { get; set; } = true;
 }
 
 [RegisterSingleton, AutoConstruct]
 public unsafe partial class AtkDebugRenderer
 {
-    private readonly IServiceProvider _serviceProvider;
-    private readonly PluginConfig _pluginConfig;
-    private readonly IAddonLifecycle _addonLifecycle;
-    private readonly TypeService _typeService;
-    private readonly DebugRenderer _debugRenderer;
-    private readonly TextService _textService;
-    private readonly WindowManager _windowManager;
-    private readonly LanguageProvider _languageProvider;
-    private readonly AddonObserver _addonObserver;
+    private readonly IServiceProvider       _serviceProvider;
+    private readonly PluginConfig           _pluginConfig;
+    private readonly IAddonLifecycle        _addonLifecycle;
+    private readonly TypeService            _typeService;
+    private readonly DebugRenderer          _debugRenderer;
+    private readonly TextService            _textService;
+    private readonly WindowManager          _windowManager;
+    private readonly LanguageProvider       _languageProvider;
+    private readonly AddonObserver          _addonObserver;
     private readonly PinnedInstancesService _pinnedInstancesService;
-    private readonly NavigationService _navigationService;
-    private readonly ProcessInfoService _processInfoService;
+    private readonly NavigationService      _navigationService;
+    private readonly ProcessInfoService     _processInfoService;
 
-    private string _nodeQuery = string.Empty;
+    private string             _nodeQuery = string.Empty;
     private List<SearchToken>? _searchTokens;
 
-    public void DrawAddon(DrawAddonParams drawParams)
+    public void DrawAddon
+    (DrawAddonParams drawParams
+    )
     {
         if (drawParams.AddonId == 0 && string.IsNullOrEmpty(drawParams.AddonName))
             return;
@@ -59,27 +61,25 @@ public unsafe partial class AtkDebugRenderer
             return;
         }
 
-        var nodeOptions = new NodeOptions()
-        {
-            AddressPath = new(unitBase->Name.UntilNullTerminator().GetSpanHashCode()),
-            DefaultOpen = true,
-            UnitBase = unitBase,
-        };
+        var nodeOptions = new NodeOptions() { AddressPath = new(unitBase->Name.UntilNullTerminator().GetSpanHashCode()), DefaultOpen = true, UnitBase = unitBase, };
 
         ImGuiUtils.DrawCopyableText(unitBase->NameString);
 
         ImGui.SameLine();
 
         var isVisible = unitBase->IsVisible;
+
         using (ImRaii.PushColor(ImGuiCol.Text, isVisible ? 0xFF00FF00 : Color.From(ImGuiCol.TextDisabled).ToUInt()))
         {
             ImGui.Text(isVisible ? "Visible" : "Not Visible");
         }
+
         if (ImGui.IsItemHovered())
         {
             ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
             ImGui.SetTooltip("Toggle visibility");
         }
+
         if (ImGui.IsItemClicked())
         {
             unitBase->IsVisible = !isVisible;
@@ -94,6 +94,7 @@ public unsafe partial class AtkDebugRenderer
 
         // Agent
         var agentModule = AgentModule.Instance();
+
         foreach (var agentId in Enum.GetValues<AgentId>())
         {
             var agent = agentModule->GetAgentByInternalId(agentId);
@@ -108,47 +109,63 @@ public unsafe partial class AtkDebugRenderer
 
             var agentType = _typeService.GetAgentType(agentId);
 
-            _debugRenderer.DrawPointerType(agent, agentType, nodeOptions.WithAddress((nint)agent) with
-            {
-                DefaultOpen = false,
-                DrawContextMenu = (nodeOptions, builder) =>
+            _debugRenderer.DrawPointerType
+            (
+                agent,
+                agentType,
+                nodeOptions.WithAddress((nint)agent) with
                 {
-                    var isPinned = _pinnedInstancesService.Contains(agentType);
-
-                    builder.AddCopyName(agentId.ToString());
-                    builder.AddCopyAddress((nint)agent);
-
-                    builder.AddSeparator();
-
-                    builder.Add(new ImGuiContextMenuEntry()
+                    DefaultOpen = false,
+                    DrawContextMenu = (nodeOptions, builder) =>
                     {
-                        Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
-                        Label = _textService.Translate("ContextMenu.TabPopout"),
-                        ClickCallback = () => _windowManager.Open(ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent, agentType, string.Empty))
-                    });
+                        var isPinned = _pinnedInstancesService.Contains(agentType);
 
-                    builder.Add(new ImGuiContextMenuEntry()
-                    {
-                        Visible = !isPinned,
-                        Label = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
-                        ClickCallback = () => _pinnedInstancesService.Add(agentType)
-                    });
+                        builder.AddCopyName(agentId.ToString());
+                        builder.AddCopyAddress((nint)agent);
 
-                    builder.Add(new ImGuiContextMenuEntry()
-                    {
-                        Visible = isPinned,
-                        Label = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
-                        ClickCallback = () => _pinnedInstancesService.Remove(agentType)
-                    });
+                        builder.AddSeparator();
+
+                        builder.Add
+                        (
+                            new ImGuiContextMenuEntry()
+                            {
+                                Visible = !_windowManager.Contains(win => win.WindowName == agentType.Name),
+                                Label   = _textService.Translate("ContextMenu.TabPopout"),
+                                ClickCallback = () => _windowManager.Open
+                                    (ActivatorUtilities.CreateInstance<PointerTypeWindow>(_serviceProvider, (nint)agent, agentType, string.Empty))
+                            }
+                        );
+
+                        builder.Add
+                        (
+                            new ImGuiContextMenuEntry()
+                            {
+                                Visible       = !isPinned,
+                                Label         = _textService.Translate("ContextMenu.PinnedInstances.Pin"),
+                                ClickCallback = () => _pinnedInstancesService.Add(agentType)
+                            }
+                        );
+
+                        builder.Add
+                        (
+                            new ImGuiContextMenuEntry()
+                            {
+                                Visible       = isPinned,
+                                Label         = _textService.Translate("ContextMenu.PinnedInstances.Unpin"),
+                                ClickCallback = () => _pinnedInstancesService.Remove(agentType)
+                            }
+                        );
+                    }
                 }
-            });
+            );
         }
 
         // Callback
-        var atkModule = RaptureAtkModule.Instance();
+        var atkModule       = RaptureAtkModule.Instance();
         var callbackAddonId = unitBase->ParentId;
         if (callbackAddonId == 0)
             callbackAddonId = unitBase->Id;
+
         if (atkModule->AddonCallbackMapping.TryGetValue(callbackAddonId, out var addonCallbackEntry, false))
         {
             var agentFound = false;
@@ -187,6 +204,7 @@ public unsafe partial class AtkDebugRenderer
         if (unitBase->HostId != 0)
         {
             var host = unitManager->GetAddonById(unitBase->HostId);
+
             if (host != null)
             {
                 ImGui.Text("Embedded by"u8);
@@ -205,19 +223,23 @@ public unsafe partial class AtkDebugRenderer
         ushort scaledHeight;
         unitBase->GetSize(&scaledWidth, &scaledHeight, true);
 
-        ImGuiUtilsEx.PrintFieldValuePairs(
+        ImGuiUtilsEx.PrintFieldValuePairs
+        (
             ("Position", $"{unitBase->X}x{unitBase->Y}"),
             ("Size", $"{width}x{height}"),
             ("Scale", $"{unitBase->Scale * 100}%"),
             ("Size (scaled)", $"{scaledWidth}x{scaledHeight}"),
-            ("Widget Count", $"{unitBase->UldManager.ObjectCount}"));
+            ("Widget Count", $"{unitBase->UldManager.ObjectCount}")
+        );
 
         if (ImGui.Button("Observe Events"))
         {
             var addonName = unitBase->NameString;
-            _windowManager.CreateOrOpen(
+            _windowManager.CreateOrOpen
+            (
                 addonName + " - Events Observer",
-                () => new AddonEventsObserverWindow(_windowManager, _textService, _addonLifecycle, _debugRenderer) { AddonName = addonName });
+                () => new AddonEventsObserverWindow(_windowManager, _textService, _addonLifecycle, _debugRenderer) { AddonName = addonName }
+            );
         }
 
         ImGui.SameLine();
@@ -225,10 +247,29 @@ public unsafe partial class AtkDebugRenderer
         if (ImGui.Button("Observe AtkValues"))
         {
             var addonName = unitBase->NameString;
-            _windowManager.CreateOrOpen(
+            _windowManager.CreateOrOpen
+            (
                 addonName + " - AtkValues Observer",
-                () => new AddonAtkValuesObserverWindow(_windowManager, _textService, _addonLifecycle, _debugRenderer) { AddonName = addonName });
+                () => new AddonAtkValuesObserverWindow(_windowManager, _textService, _addonLifecycle, _debugRenderer) { AddonName = addonName }
+            );
         }
+
+        ImGui.SameLine();
+
+        if (ImGui.Button("Observe Callbacks"))
+        {
+            var addonName = unitBase->NameString;
+            _windowManager.CreateOrOpen
+            (
+                addonName + " - Callbacks Observer",
+                () => ActivatorUtilities.CreateInstance<AddonCallbacksObserverWindow>(_serviceProvider, addonName)
+            );
+        }
+
+        ImGuiUtilsEx.PaddedSeparator();
+
+        ImGui.Text("Current AtkValues"u8);
+        _debugRenderer.DrawAtkValues(unitBase->AtkValues, unitBase->AtkValuesCount, nodeOptions with { DefaultOpen = false });
 
         ImGuiUtilsEx.PaddedSeparator();
 
@@ -242,12 +283,8 @@ public unsafe partial class AtkDebugRenderer
             ImGui.Dummy(ImGuiHelpers.ScaledVector2(25));
             ImGui.Separator();
 
-            using var nodeTree = _debugRenderer.DrawTreeNode(new NodeOptions()
-            {
-                AddressPath = nodeOptions.AddressPath,
-                Title = "Node List",
-                TitleColor = Color.FromUInt(0xFFFFAAAA),
-            });
+            using var nodeTree = _debugRenderer.DrawTreeNode
+                (new NodeOptions() { AddressPath = nodeOptions.AddressPath, Title = "Node List", TitleColor = Color.FromUInt(0xFFFFAAAA), });
 
             if (!nodeTree)
                 return;
@@ -260,6 +297,7 @@ public unsafe partial class AtkDebugRenderer
             }
 
             var j = 0;
+
             foreach (var node in unitBase->UldManager.Nodes)
             {
                 if (node == null)
@@ -279,10 +317,13 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    public void DrawNode(AtkResNode* node)
+    public void DrawNode
+    (AtkResNode* node
+    )
     {
         var unitManager = RaptureAtkUnitManager.Instance();
-        var unitBase = unitManager->AtkUnitManager.GetAddonByNodeSafe(node);
+        var unitBase    = unitManager->AtkUnitManager.GetAddonByNodeSafe(node);
+
         if (unitBase == null)
         {
             ImGui.Text($"Could not find addon with node {(nint)node:X}");
@@ -292,7 +333,13 @@ public unsafe partial class AtkDebugRenderer
         PrintNode(node, false, string.Empty, null, new() { DefaultOpen = true });
     }
 
-    private void PrintNode(AtkResNode* node, bool printSiblings, string treePrefix, List<Pointer<AtkResNode>>? nodePath, NodeOptions nodeOptions)
+    private void PrintNode
+    (AtkResNode*                   node,
+        bool                       printSiblings,
+        string                     treePrefix,
+        List<Pointer<AtkResNode>>? nodePath,
+        NodeOptions                nodeOptions
+    )
     {
         if (node == null)
             return;
@@ -317,7 +364,12 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void PrintSimpleNode(AtkResNode* node, string treePrefix, List<Pointer<AtkResNode>>? nodePath, NodeOptions nodeOptions)
+    private void PrintSimpleNode
+    (AtkResNode*                   node,
+        string                     treePrefix,
+        List<Pointer<AtkResNode>>? nodePath,
+        NodeOptions                nodeOptions
+    )
     {
         using var rssb = new RentedSeStringBuilder();
 
@@ -328,9 +380,12 @@ public unsafe partial class AtkDebugRenderer
 
         if (_typeService.CustomNodeTypes?.TryGetValue((nint)node, out var type) ?? false)
         {
-            rssb.Append(_pluginConfig.SpacesInKTKNames
-                ? type.ReadableTypeName().SplitCamelCase()
-                : type.ReadableTypeName());
+            rssb.Append
+            (
+                _pluginConfig.SpacesInKTKNames
+                    ? type.ReadableTypeName().SplitCamelCase()
+                    : type.ReadableTypeName()
+            );
         }
         else
         {
@@ -342,30 +397,38 @@ public unsafe partial class AtkDebugRenderer
 
         AddNodeFieldSuffix(rssb, node, nodeOptions);
 
-        using var treeNode = _debugRenderer.DrawTreeNode(nodeOptions with
-        {
-            SeStringTitle = rssb.ToReadOnlySeString(),
-            DrawSeStringTreeNode = true,
-            TitleColor = color, // needed for the tree node arrow
-            HighlightAddress = (nint)node,
-            HighlightType = typeof(AtkResNode),
-            DrawContextMenu = (nodeOptions, builder) =>
+        using var treeNode = _debugRenderer.DrawTreeNode
+        (
+            nodeOptions with
             {
-                builder.Add(new ImGuiContextMenuEntry()
+                SeStringTitle = rssb.ToReadOnlySeString(),
+                DrawSeStringTreeNode = true,
+                TitleColor = color, // needed for the tree node arrow
+                HighlightAddress = (nint)node,
+                HighlightType = typeof(AtkResNode),
+                DrawContextMenu = (nodeOptions, builder) =>
                 {
-                    Visible = !_windowManager.Contains(win => win.WindowName == nodeOptions.SeStringTitle.ToString()),
-                    Label = _textService.Translate("ContextMenu.TabPopout"),
-                    ClickCallback = () =>
-                    {
-                        _windowManager.Open(new NodeInspectorWindow(_windowManager, _textService, this)
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
                         {
-                            WindowName = nodeOptions.SeStringTitle?.ToString() ?? $"Node at 0x{(nint)node:X}",
-                            NodeAddress = (nint)node
-                        });
-                    }
-                });
+                            Visible = !_windowManager.Contains(win => win.WindowName == nodeOptions.SeStringTitle.ToString()),
+                            Label   = _textService.Translate("ContextMenu.TabPopout"),
+                            ClickCallback = () =>
+                            {
+                                _windowManager.Open
+                                (
+                                    new NodeInspectorWindow(_windowManager, _textService, this)
+                                    {
+                                        WindowName = nodeOptions.SeStringTitle?.ToString() ?? $"Node at 0x{(nint)node:X}", NodeAddress = (nint)node
+                                    }
+                                );
+                            }
+                        }
+                    );
+                }
             }
-        });
+        );
 
         nodeOptions = nodeOptions.ConsumeTreeNodeOptions();
 
@@ -394,9 +457,14 @@ public unsafe partial class AtkDebugRenderer
             PrintNode(node->ChildNode, true, string.Empty, nodePath, nodeOptions);
     }
 
-    private void PrintComponentNode(AtkResNode* resNode, string treePrefix, List<Pointer<AtkResNode>>? nodePath, NodeOptions nodeOptions)
+    private void PrintComponentNode
+    (AtkResNode*                   resNode,
+        string                     treePrefix,
+        List<Pointer<AtkResNode>>? nodePath,
+        NodeOptions                nodeOptions
+    )
     {
-        var node = (AtkComponentNode*)resNode;
+        var node      = (AtkComponentNode*)resNode;
         var component = node->Component;
 
         var objectInfo = (AtkUldComponentInfo*)component->UldManager.Objects;
@@ -412,9 +480,12 @@ public unsafe partial class AtkDebugRenderer
 
         if (_typeService.CustomNodeTypes?.TryGetValue((nint)node, out var type) ?? false)
         {
-            rssb.Append(_pluginConfig.SpacesInKTKNames
-                ? type.ReadableTypeName().SplitCamelCase()
-                : type.ReadableTypeName());
+            rssb.Append
+            (
+                _pluginConfig.SpacesInKTKNames
+                    ? type.ReadableTypeName().SplitCamelCase()
+                    : type.ReadableTypeName()
+            );
         }
         else
         {
@@ -426,30 +497,38 @@ public unsafe partial class AtkDebugRenderer
 
         AddNodeFieldSuffix(rssb, (AtkResNode*)node, nodeOptions);
 
-        using var treeNode = _debugRenderer.DrawTreeNode(nodeOptions with
-        {
-            SeStringTitle = rssb.ToReadOnlySeString(),
-            DrawSeStringTreeNode = true,
-            TitleColor = color, // needed for the tree node arrow
-            HighlightAddress = (nint)node,
-            HighlightType = typeof(AtkComponentNode),
-            DrawContextMenu = (nodeOptions, builder) =>
+        using var treeNode = _debugRenderer.DrawTreeNode
+        (
+            nodeOptions with
             {
-                builder.Add(new ImGuiContextMenuEntry()
+                SeStringTitle = rssb.ToReadOnlySeString(),
+                DrawSeStringTreeNode = true,
+                TitleColor = color, // needed for the tree node arrow
+                HighlightAddress = (nint)node,
+                HighlightType = typeof(AtkComponentNode),
+                DrawContextMenu = (nodeOptions, builder) =>
                 {
-                    Visible = !_windowManager.Contains(win => win.WindowName == nodeOptions.SeStringTitle.ToString()),
-                    Label = _textService.Translate("ContextMenu.TabPopout"),
-                    ClickCallback = () =>
-                    {
-                        _windowManager.Open(new NodeInspectorWindow(_windowManager, _textService, this)
+                    builder.Add
+                    (
+                        new ImGuiContextMenuEntry()
                         {
-                            WindowName = nodeOptions.SeStringTitle?.ToString() ?? $"Node at 0x{(nint)node:X}",
-                            NodeAddress = (nint)node
-                        });
-                    }
-                });
+                            Visible = !_windowManager.Contains(win => win.WindowName == nodeOptions.SeStringTitle.ToString()),
+                            Label   = _textService.Translate("ContextMenu.TabPopout"),
+                            ClickCallback = () =>
+                            {
+                                _windowManager.Open
+                                (
+                                    new NodeInspectorWindow(_windowManager, _textService, this)
+                                    {
+                                        WindowName = nodeOptions.SeStringTitle?.ToString() ?? $"Node at 0x{(nint)node:X}", NodeAddress = (nint)node
+                                    }
+                                );
+                            }
+                        }
+                    );
+                }
             }
-        });
+        );
 
         nodeOptions = nodeOptions.ConsumeTreeNodeOptions();
 
@@ -471,7 +550,8 @@ public unsafe partial class AtkDebugRenderer
         ImGui.SameLine();
         _debugRenderer.DrawPointerType(component, nodeOptions.WithAddress(2));
 
-        ImGuiUtilsEx.PrintFieldValuePairs(
+        ImGuiUtilsEx.PrintFieldValuePairs
+        (
             ("NodeId", node->NodeId.ToString()),
             ("NodeType", node->Type.ToString())
         );
@@ -483,12 +563,8 @@ public unsafe partial class AtkDebugRenderer
 
         PrintNode(component->UldManager.RootNode, true, string.Empty, nodePath, nodeOptions);
 
-        using var nodeTree = _debugRenderer.DrawTreeNode(new NodeOptions()
-        {
-            AddressPath = nodeOptions.AddressPath,
-            Title = "Node List",
-            TitleColor = Color.FromUInt(0xFFFFAAAA),
-        });
+        using var nodeTree = _debugRenderer.DrawTreeNode
+            (new NodeOptions() { AddressPath = nodeOptions.AddressPath, Title = "Node List", TitleColor = Color.FromUInt(0xFFFFAAAA), });
         if (!nodeTree) return;
 
         for (var i = 0; i < component->UldManager.NodeListCount; i++)
@@ -497,12 +573,16 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void AddNodeFieldSuffix(RentedSeStringBuilder titleBuilder, AtkResNode* node, NodeOptions nodeOptions)
+    private void AddNodeFieldSuffix
+    (RentedSeStringBuilder titleBuilder,
+        AtkResNode*        node,
+        NodeOptions        nodeOptions
+    )
     {
         if (!nodeOptions.UnitBase.HasValue)
             return;
 
-        var unitBase = (AtkUnitBase*)nodeOptions.UnitBase;
+        var unitBase  = (AtkUnitBase*)nodeOptions.UnitBase;
         var addonType = _typeService.GetAddonType(unitBase->NameString);
         if (addonType == null)
             return;
@@ -525,18 +605,22 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void PrintEvents(AtkResNode* node, NodeOptions nodeOptions)
+    private void PrintEvents
+    (AtkResNode*    node,
+        NodeOptions nodeOptions
+    )
     {
         if (node == null || node->AtkEventManager.Event == null)
         {
             return;
         }
 
-        var unitBaseAddress = (nint)(nodeOptions.UnitBase.HasValue ? nodeOptions.UnitBase.Value.Value : null);
-        var hasDifferentTarget = false;
+        var unitBaseAddress      = (nint)(nodeOptions.UnitBase.HasValue ? nodeOptions.UnitBase.Value.Value : null);
+        var hasDifferentTarget   = false;
         var hasDifferentListener = unitBaseAddress == 0;
 
         var evt = node->AtkEventManager.Event;
+
         while (evt != null)
         {
             if (evt->Target != node)
@@ -551,22 +635,23 @@ public unsafe partial class AtkDebugRenderer
         using var treeNode = ImRaii.TreeNode("Events", ImGuiTreeNodeFlags.SpanAvailWidth);
         if (!treeNode) return;
 
-        var columns = 3;
-        if (hasDifferentTarget) columns += 1;
+        var columns                       = 3;
+        if (hasDifferentTarget) columns   += 1;
         if (hasDifferentListener) columns += 1;
 
         using var table = ImRaii.Table("EventTable"u8, columns, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg);
         if (!table) return;
 
         ImGui.TableSetupColumn("EventType"u8, ImGuiTableColumnFlags.WidthFixed, 100);
-        ImGui.TableSetupColumn("Param"u8, ImGuiTableColumnFlags.WidthFixed, 50);
-        if (hasDifferentTarget) ImGui.TableSetupColumn("Target"u8, ImGuiTableColumnFlags.WidthFixed, 100);
+        ImGui.TableSetupColumn("Param"u8,     ImGuiTableColumnFlags.WidthFixed, 50);
+        if (hasDifferentTarget) ImGui.TableSetupColumn("Target"u8,     ImGuiTableColumnFlags.WidthFixed, 100);
         if (hasDifferentListener) ImGui.TableSetupColumn("Listener"u8, ImGuiTableColumnFlags.WidthFixed, 100);
         ImGui.TableSetupColumn("Event"u8, ImGuiTableColumnFlags.WidthStretch);
         ImGui.TableSetupScrollFreeze(0, 1);
         ImGui.TableHeadersRow();
 
         evt = node->AtkEventManager.Event;
+
         while (evt != null)
         {
             ImGui.TableNextRow();
@@ -579,6 +664,7 @@ public unsafe partial class AtkDebugRenderer
             if (hasDifferentTarget)
             {
                 ImGui.TableNextColumn();
+
                 if (evt->Target == node)
                 {
                     ImGui.Text("Node"u8);
@@ -592,6 +678,7 @@ public unsafe partial class AtkDebugRenderer
             if (hasDifferentListener)
             {
                 ImGui.TableNextColumn();
+
                 if ((nint)evt->Listener == unitBaseAddress)
                 {
                     ImGui.Text("UnitBase"u8);
@@ -609,13 +696,15 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void PrintLabelSets(AtkResNode* node)
+    private void PrintLabelSets
+    (AtkResNode* node
+    )
     {
-        if (node == null ||
-            node->Timeline == null ||
-            node->Timeline->Resource == null ||
-            node->Timeline->Resource->LabelSetCount == 0 ||
-            node->Timeline->Resource->LabelSets == null)
+        if (node                                    == null ||
+            node->Timeline                          == null ||
+            node->Timeline->Resource                == null ||
+            node->Timeline->Resource->LabelSetCount == 0    ||
+            node->Timeline->Resource->LabelSets     == null)
         {
             return;
         }
@@ -630,21 +719,24 @@ public unsafe partial class AtkDebugRenderer
 
         var labelSets = node->Timeline->Resource->LabelSets;
 
-        ImGuiUtilsEx.PrintFieldValuePairs(
+        ImGuiUtilsEx.PrintFieldValuePairs
+        (
             ("StartFrameIdx", labelSets->StartFrameIdx.ToString()),
-            ("EndFrameIdx", labelSets->EndFrameIdx.ToString()));
+            ("EndFrameIdx", labelSets->EndFrameIdx.ToString())
+        );
 
         var keyFrameGroup = labelSets->LabelKeyGroup;
 
-        using var table = ImRaii.Table("LabelSetKeyFrameTable"u8, 7, ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.NoHostExtendX);
+        using var table = ImRaii.Table
+            ("LabelSetKeyFrameTable"u8, 7, ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.NoHostExtendX);
         if (!table) return;
 
-        ImGui.TableSetupColumn("Frame ID"u8, ImGuiTableColumnFlags.WidthFixed);
-        ImGui.TableSetupColumn("Speed Start"u8, ImGuiTableColumnFlags.WidthFixed);
-        ImGui.TableSetupColumn("Speed End"u8, ImGuiTableColumnFlags.WidthFixed);
-        ImGui.TableSetupColumn("Interpolation"u8, ImGuiTableColumnFlags.WidthFixed);
-        ImGui.TableSetupColumn("Label ID"u8, ImGuiTableColumnFlags.WidthFixed);
-        ImGui.TableSetupColumn("Jump Behavior"u8, ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Frame ID"u8,        ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Speed Start"u8,     ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Speed End"u8,       ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Interpolation"u8,   ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Label ID"u8,        ImGuiTableColumnFlags.WidthFixed);
+        ImGui.TableSetupColumn("Jump Behavior"u8,   ImGuiTableColumnFlags.WidthFixed);
         ImGui.TableSetupColumn("Target Label ID"u8, ImGuiTableColumnFlags.WidthFixed);
 
         ImGui.TableHeadersRow();
@@ -676,13 +768,15 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void PrintAnimations(AtkResNode* node)
+    private void PrintAnimations
+    (AtkResNode* node
+    )
     {
-        if (node == null ||
-            node->Timeline == null ||
-            node->Timeline->Resource == null ||
-            node->Timeline->Resource->AnimationCount == 0 ||
-            node->Timeline->Resource->Animations == null)
+        if (node                                     == null ||
+            node->Timeline                           == null ||
+            node->Timeline->Resource                 == null ||
+            node->Timeline->Resource->AnimationCount == 0    ||
+            node->Timeline->Resource->Animations     == null)
         {
             return;
         }
@@ -702,25 +796,25 @@ public unsafe partial class AtkDebugRenderer
             using var keyGroupTreeNode = ImRaii.TreeNode($"[{i}] [Frames {animation.StartFrameIdx}-{animation.EndFrameIdx}]", ImGuiTreeNodeFlags.SpanAvailWidth);
             if (!keyGroupTreeNode) continue;
 
-            var hasPosition = animation.KeyGroups[0].KeyFrameCount > 0;
-            var hasRotation = animation.KeyGroups[1].KeyFrameCount > 0;
-            var hasScale = animation.KeyGroups[2].KeyFrameCount > 0;
-            var hasAlpha = animation.KeyGroups[3].KeyFrameCount > 0;
-            var hasTint = animation.KeyGroups[4].KeyFrameCount > 0;
-            var hasPartId = node->Type is NodeType.Image or NodeType.NineGrid or NodeType.ClippingMask && animation.KeyGroups[5].KeyFrameCount > 0;
+            var hasPosition  = animation.KeyGroups[0].KeyFrameCount > 0;
+            var hasRotation  = animation.KeyGroups[1].KeyFrameCount > 0;
+            var hasScale     = animation.KeyGroups[2].KeyFrameCount > 0;
+            var hasAlpha     = animation.KeyGroups[3].KeyFrameCount > 0;
+            var hasTint      = animation.KeyGroups[4].KeyFrameCount > 0;
+            var hasPartId    = node->Type is NodeType.Image or NodeType.NineGrid or NodeType.ClippingMask && animation.KeyGroups[5].KeyFrameCount > 0;
             var hasTextColor = node->Type == NodeType.Text && animation.KeyGroups[5].KeyFrameCount > 0;
-            var hasTextEdge = animation.KeyGroups[6].KeyFrameCount > 0;
+            var hasTextEdge  = animation.KeyGroups[6].KeyFrameCount > 0;
             var hasTextLabel = animation.KeyGroups[7].KeyFrameCount > 0;
 
-            var tableColumnCount = 1;
-            if (hasPosition) tableColumnCount += 2;
-            if (hasRotation) tableColumnCount += 1;
-            if (hasScale) tableColumnCount += 2;
-            if (hasAlpha) tableColumnCount += 1;
-            if (hasTint) tableColumnCount += 2;
-            if (hasPartId) tableColumnCount += 1;
+            var tableColumnCount               = 1;
+            if (hasPosition) tableColumnCount  += 2;
+            if (hasRotation) tableColumnCount  += 1;
+            if (hasScale) tableColumnCount     += 2;
+            if (hasAlpha) tableColumnCount     += 1;
+            if (hasTint) tableColumnCount      += 2;
+            if (hasPartId) tableColumnCount    += 1;
             if (hasTextColor) tableColumnCount += 1;
-            if (hasTextEdge) tableColumnCount += 1;
+            if (hasTextEdge) tableColumnCount  += 1;
             if (hasTextLabel) tableColumnCount += 1;
 
             var groupHasAnyFrames = hasPosition || hasRotation || hasScale || hasAlpha || hasTint || hasPartId || hasTextColor || hasTextEdge || hasTextLabel;
@@ -731,7 +825,12 @@ public unsafe partial class AtkDebugRenderer
                 continue;
             }
 
-            using var keyFrameTable = ImRaii.Table("AnimationKeyFrameTable"u8, tableColumnCount, ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.NoHostExtendX);
+            using var keyFrameTable = ImRaii.Table
+            (
+                "AnimationKeyFrameTable"u8,
+                tableColumnCount,
+                ImGuiTableFlags.Borders | ImGuiTableFlags.SizingFixedFit | ImGuiTableFlags.RowBg | ImGuiTableFlags.NoHostExtendX
+            );
             if (!keyFrameTable) return;
 
             ImGui.TableSetupColumn("Frame ID"u8, ImGuiTableColumnFlags.WidthFixed);
@@ -759,7 +858,7 @@ public unsafe partial class AtkDebugRenderer
 
             if (hasTint)
             {
-                ImGui.TableSetupColumn("Add Color"u8, ImGuiTableColumnFlags.WidthFixed);
+                ImGui.TableSetupColumn("Add Color"u8,      ImGuiTableColumnFlags.WidthFixed);
                 ImGui.TableSetupColumn("Multiply Color"u8, ImGuiTableColumnFlags.WidthFixed);
             }
 
@@ -788,6 +887,7 @@ public unsafe partial class AtkDebugRenderer
             for (var frameIndex = animation.StartFrameIdx; frameIndex <= animation.EndFrameIdx; frameIndex++)
             {
                 var groupHasFrame = false;
+
                 foreach (var group in animation.KeyGroups)
                 {
                     for (var keyFrameIndex = 0; keyFrameIndex < group.KeyFrameCount; keyFrameIndex++)
@@ -819,8 +919,8 @@ public unsafe partial class AtkDebugRenderer
                     {
                         var keyFrame = keyFrameGroup.KeyFrames[keyFrameIndex];
                         if (keyFrame.FrameIdx != frameIndex) continue;
-                        var numericNodeOptions = new NodeOptions() { AddressPath = new([(nint)node, 1337, groupSelector, keyFrameIndex]) };
-                        const int ColorEditWidth = 180;
+                        var       numericNodeOptions = new NodeOptions() { AddressPath = new([(nint)node, 1337, groupSelector, keyFrameIndex]) };
+                        const int ColorEditWidth     = 180;
 
                         switch (groupSelector)
                         {
@@ -863,7 +963,13 @@ public unsafe partial class AtkDebugRenderer
                                 ImGui.ColorEdit3(numericNodeOptions.GetKey("AddColor"), ref addColor);
 
                                 ImGui.TableNextColumn();
-                                var multiplyColor = new Vector3(keyFrame.Value.NodeTint.MultiplyRGB.R, keyFrame.Value.NodeTint.MultiplyRGB.G, keyFrame.Value.NodeTint.MultiplyRGB.B) / 255f;
+                                var multiplyColor = new Vector3
+                                                    (
+                                                        keyFrame.Value.NodeTint.MultiplyRGB.R,
+                                                        keyFrame.Value.NodeTint.MultiplyRGB.G,
+                                                        keyFrame.Value.NodeTint.MultiplyRGB.B
+                                                    ) /
+                                                    255f;
                                 ImGui.SetNextItemWidth(ColorEditWidth);
                                 ImGui.ColorEdit3(numericNodeOptions.GetKey("MultiplyColor"), ref multiplyColor);
                                 break;
@@ -891,7 +997,10 @@ public unsafe partial class AtkDebugRenderer
                             case 7 when hasTextLabel: // TextLabel
                                 ImGui.TableNextColumn();
                                 ImGui.AlignTextToFramePadding();
-                                ImGuiUtils.DrawCopyableText(keyFrame.Value.UShort.ToString(CultureInfo.InvariantCulture)); // Might not be the correct property UShort vs Short for this bucket
+                                ImGuiUtils.DrawCopyableText
+                                (
+                                    keyFrame.Value.UShort.ToString(CultureInfo.InvariantCulture)
+                                ); // Might not be the correct property UShort vs Short for this bucket
                                 break;
                         }
                     }
@@ -900,7 +1009,9 @@ public unsafe partial class AtkDebugRenderer
         }
     }
 
-    private void ExportTimeline(AtkResNode* node)
+    private void ExportTimeline
+    (AtkResNode* node
+    )
     {
         if (node == null)
             return;
@@ -910,7 +1021,7 @@ public unsafe partial class AtkDebugRenderer
             return;
 
         var timelineResource = timeline->Resource;
-        var codeString = "new TimelineBuilder()\n";
+        var codeString       = "new TimelineBuilder()\n";
 
         // Build Timeline LabelSets
         if (timelineResource->LabelSetCount > 0 && timelineResource->LabelSets is not null)
@@ -949,7 +1060,7 @@ public unsafe partial class AtkDebugRenderer
 
                     for (var j = 0; j < keyGroup.KeyFrameCount; j++)
                     {
-                        var keyFrame = keyGroup.KeyFrames[j];
+                        var keyFrame      = keyGroup.KeyFrames[j];
                         var keyFrameValue = keyFrame.Value;
                         frameSetHasFrames = true;
 
@@ -961,7 +1072,8 @@ public unsafe partial class AtkDebugRenderer
                             1 => $"rotation: {keyFrameValue.Float})\n",
                             2 => $"scale: new Vector2({keyFrameValue.Float2.Item1}, {keyFrameValue.Float2.Item2}))\n",
                             3 => $"alpha: {keyFrameValue.Byte})\n",
-                            4 => $"addColor: new Vector3({keyFrameValue.NodeTint.AddR}, {keyFrameValue.NodeTint.AddG}, {keyFrameValue.NodeTint.AddB}), multiplyColor: new Vector3({keyFrameValue.NodeTint.MultiplyRGB.R}, {keyFrameValue.NodeTint.MultiplyRGB.G}, {keyFrameValue.NodeTint.MultiplyRGB.B}))\n",
+                            4 =>
+                                $"addColor: new Vector3({keyFrameValue.NodeTint.AddR}, {keyFrameValue.NodeTint.AddG}, {keyFrameValue.NodeTint.AddB}), multiplyColor: new Vector3({keyFrameValue.NodeTint.MultiplyRGB.R}, {keyFrameValue.NodeTint.MultiplyRGB.G}, {keyFrameValue.NodeTint.MultiplyRGB.B}))\n",
                             5 when node->Type is NodeType.Image or NodeType.NineGrid or NodeType.ClippingMask => $"partId: {keyFrameValue.UShort})\n",
                             5 when node->Type == NodeType.Text => $"textColor: new Vector3({keyFrameValue.RGB.R}, {keyFrameValue.RGB.G}, {keyFrameValue.RGB.B}))\n",
                             6 => $"textOutlineColor: new Vector3({keyFrameValue.RGB.R}, {keyFrameValue.RGB.G}, {keyFrameValue.RGB.B}))\n",
@@ -985,7 +1097,9 @@ public unsafe partial class AtkDebugRenderer
         ImGui.SetClipboardText(codeString);
     }
 
-    private void PrintProperties(AtkResNode* node)
+    private void PrintProperties
+    (AtkResNode* node
+    )
     {
         using var treeNode = ImRaii.TreeNode("Properties", ImGuiTreeNodeFlags.SpanAvailWidth);
         if (!treeNode) return;
@@ -998,6 +1112,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Visible");
         var visible = node->NodeFlags.HasFlag(NodeFlags.Visible);
+
         if (ImGui.Checkbox("##Visible", ref visible))
         {
             if (visible)
@@ -1008,6 +1123,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Position");
         var position = new Vector2(node->X, node->Y);
+
         if (ImGui.DragFloat2("##Position", ref position, 1, 0, float.MaxValue, "%.0f"))
         {
             node->SetPositionFloat(position.X, position.Y);
@@ -1015,6 +1131,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Size");
         var size = new Vector2(node->Width, node->Height);
+
         if (ImGui.DragFloat2("##Size", ref size, 1, 0, float.MaxValue, "%.0f"))
         {
             node->SetWidth((ushort)size.X);
@@ -1023,6 +1140,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Scale");
         var scale = new Vector2(node->ScaleX, node->ScaleY);
+
         if (ImGui.DragFloat2("##Scale", ref scale, 0.01f, 0, float.MaxValue, "%.2f"))
         {
             node->SetScale(scale.X, scale.Y);
@@ -1030,6 +1148,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Origin");
         var origin = new Vector2(node->OriginX, node->OriginY);
+
         if (ImGui.DragFloat2("##Origin", ref origin, 1, 0, float.MaxValue, "%.0f"))
         {
             node->OriginX = origin.X;
@@ -1038,6 +1157,7 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Color");
         var color = Color.FromRGBA(node->Color.RGBA).ToVector();
+
         if (ImGui.ColorEdit4("##Color", ref color))
         {
             node->Color.RGBA = Color.FromVector4(color).ToUInt();
@@ -1045,23 +1165,26 @@ public unsafe partial class AtkDebugRenderer
 
         StartRow("Add Color");
         var addColor = new Vector3(node->AddRed / 255f, node->AddGreen / 255f, node->AddBlue / 255f);
+
         if (ImGui.ColorEdit3("##AddColor", ref addColor))
         {
-            node->AddRed = (short)(addColor.X * 255f);
+            node->AddRed   = (short)(addColor.X * 255f);
             node->AddGreen = (short)(addColor.Y * 255f);
-            node->AddBlue = (short)(addColor.Z * 255f);
+            node->AddBlue  = (short)(addColor.Z * 255f);
         }
 
         StartRow("Multiply Color");
         var multiplyColor = new Vector3(node->MultiplyRed, node->MultiplyGreen, node->MultiplyBlue);
+
         if (ImGui.DragFloat3("##MultiplyColor", ref multiplyColor, 1, 0, 100, "%.0f"))
         {
-            node->MultiplyRed = (byte)multiplyColor.X;
+            node->MultiplyRed   = (byte)multiplyColor.X;
             node->MultiplyGreen = (byte)multiplyColor.Y;
-            node->MultiplyBlue = (byte)multiplyColor.Z;
+            node->MultiplyBlue  = (byte)multiplyColor.Z;
         }
 
         var partId = 0u;
+
         switch (node->GetNodeType())
         {
             case NodeType.Image:
@@ -1069,6 +1192,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("WrapMode");
                 var wrapMode = imageNode->WrapMode;
+
                 if (ImGui.InputByte("##WrapMode", ref wrapMode, 1))
                 {
                     imageNode->WrapMode = wrapMode;
@@ -1076,6 +1200,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Flags");
                 var imageFlags = imageNode->Flags;
+
                 if (ImGuiUtilsEx.EnumCombo("##Flags", ref imageFlags, true))
                 {
                     imageNode->Flags = imageFlags;
@@ -1083,32 +1208,40 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Asset");
                 partId = imageNode->PartId;
+
                 if (ImGuiUtilsEx.PartListSelector(_serviceProvider, imageNode->PartsList, ref partId))
                 {
-                    imageNode->PartId = (ushort)partId;
+                    imageNode->PartId    =  (ushort)partId;
                     imageNode->DrawFlags |= 1;
                 }
+
                 break;
 
             case NodeType.Text:
                 var textNode = (AtkTextNode*)node;
                 StartRow("Text");
                 var str = new ReadOnlySeString(textNode->NodeText.AsSpan());
+
                 if (ImGui.Selectable(str.ToMacroString() + $"##TextNodeText{(nint)node:X}"))
                 {
                     var windowTitle = $"Text Node #{node->NodeId} (0x{(nint)node:X})";
-                    _windowManager.CreateOrOpen(windowTitle, () => new SeStringInspectorWindow(_windowManager, _textService, _serviceProvider)
-                    {
-                        String = str,
-                        Language = _languageProvider.ClientLanguage,
-                        WindowName = windowTitle,
-                        Node = node,
-                        Utf8String = &textNode->NodeText,
-                    });
+                    _windowManager.CreateOrOpen
+                    (
+                        windowTitle,
+                        () => new SeStringInspectorWindow(_windowManager, _textService, _serviceProvider)
+                        {
+                            String     = str,
+                            Language   = _languageProvider.ClientLanguage,
+                            WindowName = windowTitle,
+                            Node       = node,
+                            Utf8String = &textNode->NodeText,
+                        }
+                    );
                 }
 
                 StartRow("Alignment");
                 var alignmentType = textNode->AlignmentType;
+
                 if (ImGuiUtilsEx.EnumCombo("##Alignment", ref alignmentType))
                 {
                     textNode->AlignmentType = alignmentType;
@@ -1116,6 +1249,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Font Type");
                 var fontType = textNode->FontType;
+
                 if (ImGuiUtilsEx.EnumCombo("##FontType", ref fontType))
                 {
                     textNode->SetFont(fontType);
@@ -1123,6 +1257,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Font Size");
                 var fontSize = (int)textNode->FontSize;
+
                 if (ImGui.InputInt("##FontSize", ref fontSize))
                 {
                     textNode->FontSize = (byte)(fontSize < 0 ? 0 : fontSize > byte.MaxValue ? byte.MaxValue : fontSize);
@@ -1130,6 +1265,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Text Color");
                 var textColor = Color.FromRGBA(textNode->TextColor.RGBA).ToVector();
+
                 if (ImGui.ColorEdit4("##TextColor", ref textColor))
                 {
                     textNode->TextColor.RGBA = Color.FromVector4(textColor).ToUInt();
@@ -1137,6 +1273,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Edge Color");
                 var edgeColor = Color.FromRGBA(textNode->EdgeColor.RGBA).ToVector();
+
                 if (ImGui.ColorEdit4("##EdgeColor", ref edgeColor))
                 {
                     textNode->EdgeColor.RGBA = Color.FromVector4(edgeColor).ToUInt();
@@ -1144,6 +1281,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Background Color");
                 var backgroundColor = Color.FromRGBA(textNode->BackgroundColor.RGBA).ToVector();
+
                 if (ImGui.ColorEdit4("##BackgroundColor", ref backgroundColor))
                 {
                     textNode->BackgroundColor.RGBA = Color.FromVector4(backgroundColor).ToUInt();
@@ -1151,6 +1289,7 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Text Flags");
                 var textFlags = textNode->TextFlags;
+
                 if (ImGuiUtilsEx.EnumCombo("##TextFlags", ref textFlags, true))
                 {
                     textNode->TextFlags = textFlags;
@@ -1162,35 +1301,44 @@ public unsafe partial class AtkDebugRenderer
                 var counterNode = (AtkCounterNode*)node;
                 StartRow("Text");
                 str = new ReadOnlySeString(counterNode->NodeText.AsSpan());
+
                 if (ImGui.Selectable(str.ToMacroString() + $"##CounterNodeText{(nint)node:X}"))
                 {
                     var windowTitle = $"Counter Node #{node->NodeId} (0x{(nint)node:X})";
-                    _windowManager.CreateOrOpen(windowTitle, () => new SeStringInspectorWindow(_windowManager, _textService, _serviceProvider)
-                    {
-                        String = str,
-                        Language = _languageProvider.ClientLanguage,
-                        WindowName = windowTitle,
-                        Node = node,
-                        Utf8String = &counterNode->NodeText,
-                    });
+                    _windowManager.CreateOrOpen
+                    (
+                        windowTitle,
+                        () => new SeStringInspectorWindow(_windowManager, _textService, _serviceProvider)
+                        {
+                            String     = str,
+                            Language   = _languageProvider.ClientLanguage,
+                            WindowName = windowTitle,
+                            Node       = node,
+                            Utf8String = &counterNode->NodeText,
+                        }
+                    );
                 }
+
                 break;
 
             case NodeType.NineGrid:
                 var ngNode = (AtkNineGridNode*)node;
                 StartRow("Asset");
                 partId = ngNode->PartId;
+
                 if (ImGuiUtilsEx.PartListSelector(_serviceProvider, ngNode->PartsList, ref partId))
                 {
-                    ngNode->PartId = partId;
+                    ngNode->PartId    =  partId;
                     ngNode->DrawFlags |= 1;
                 }
+
                 break;
 
             case NodeType.Collision:
                 var collNode = (AtkCollisionNode*)node;
                 StartRow("CollisionType");
                 var collisionType = collNode->CollisionType;
+
                 if (ImGuiUtilsEx.EnumCombo("##CollisionType", ref collisionType))
                 {
                     collNode->CollisionType = collisionType;
@@ -1198,27 +1346,32 @@ public unsafe partial class AtkDebugRenderer
 
                 StartRow("Uses");
                 var uses = (int)collNode->Uses;
+
                 if (ImGui.InputInt("##Uses", ref uses))
                 {
                     collNode->Uses = (ushort)(uses < 0 ? 0 : uses > ushort.MaxValue ? ushort.MaxValue : uses);
                 }
+
                 break;
 
             case NodeType.ClippingMask:
                 var cmNode = (AtkClippingMaskNode*)node;
                 StartRow("Asset");
                 partId = cmNode->PartId;
+
                 if (ImGuiUtilsEx.PartListSelector(_serviceProvider, cmNode->PartsList, ref partId))
                 {
-                    cmNode->PartId = (ushort)partId;
+                    cmNode->PartId    =  (ushort)partId;
                     cmNode->DrawFlags |= 1;
                 }
+
                 break;
 
             case NodeType.Component:
                 var componentNode = (AtkComponentNode*)node;
-                var component = componentNode->Component;
-                if (component != null &&
+                var component     = componentNode->Component;
+
+                if (component != null                                                                  &&
                     component->UldManager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized) &&
                     component->UldManager.BaseType == AtkUldManagerBaseType.Component)
                 {
@@ -1228,6 +1381,7 @@ public unsafe partial class AtkDebugRenderer
                             var iconComp = (AtkComponentIcon*)component;
                             StartRow("IconId");
                             var iconId = (int)iconComp->IconId;
+
                             if (ImGui.InputInt("##IconId", ref iconId))
                             {
                                 iconComp->LoadIcon((uint)(iconId < 0 ? 0 : iconId > ushort.MaxValue ? ushort.MaxValue : iconId));
@@ -1235,19 +1389,24 @@ public unsafe partial class AtkDebugRenderer
 
                             StartRow("Flags");
                             var iconFlags = iconComp->Flags;
+
                             if (ImGuiUtilsEx.EnumCombo("##IconFlags", ref iconFlags, true))
                             {
                                 iconComp->Flags = iconFlags;
                                 iconComp->UpdateIndicator();
                             }
+
                             break;
                     }
                 }
+
                 break;
         }
     }
 
-    private static void StartRow(string label)
+    private static void StartRow
+    (string label
+    )
     {
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
@@ -1257,65 +1416,75 @@ public unsafe partial class AtkDebugRenderer
         ImGui.SetNextItemWidth(200);
     }
 
-    private bool IsNodeMatchingSearch(AtkResNode* node)
+    private bool IsNodeMatchingSearch
+    (AtkResNode* node
+    )
     {
         if (_searchTokens == null || _searchTokens.Count == 0)
             return true;
 
-        return _searchTokens.TrueForAll(token =>
-        {
-            var match = false;
+        return _searchTokens.TrueForAll
+        (token =>
+            {
+                var match = false;
 
-            if (string.IsNullOrEmpty(token.Key))
-            {
-                match |= MatchesNodeId(node, token.Value.StartsWith('#') ? token.Value[1..] : token.Value);
-                match |= MatchesNodeType(node, token.Value);
-                match |= MatchesNodeAddress(node, token.Value);
-                match |= MatchesNodeImage(node, token.Value);
-                match |= MatchesNodeImagePart(node, token.Value);
-                match |= MatchesNodeText(node, token.Value);
-            }
-            else
-            {
-                switch (token.Key)
+                if (string.IsNullOrEmpty(token.Key))
                 {
-                    case "id":
-                        match = MatchesNodeId(node, token.Value);
-                        break;
-
-                    case "type":
-                        match = MatchesNodeType(node, token.Value);
-                        break;
-
-                    case "addr":
-                    case "address":
-                        match = MatchesNodeAddress(node, token.Value);
-                        break;
-
-                    case "img":
-                    case "image":
-                        match = MatchesNodeImage(node, token.Value);
-                        break;
-
-                    case "part":
-                        match = MatchesNodeImagePart(node, token.Value);
-                        break;
-
-                    case "text":
-                        match = MatchesNodeText(node, token.Value);
-                        break;
+                    match |= MatchesNodeId(node, token.Value.StartsWith('#') ? token.Value[1..] : token.Value);
+                    match |= MatchesNodeType(node, token.Value);
+                    match |= MatchesNodeAddress(node, token.Value);
+                    match |= MatchesNodeImage(node, token.Value);
+                    match |= MatchesNodeImagePart(node, token.Value);
+                    match |= MatchesNodeText(node, token.Value);
                 }
+                else
+                {
+                    switch (token.Key)
+                    {
+                        case "id":
+                            match = MatchesNodeId(node, token.Value);
+                            break;
+
+                        case "type":
+                            match = MatchesNodeType(node, token.Value);
+                            break;
+
+                        case "addr":
+                        case "address":
+                            match = MatchesNodeAddress(node, token.Value);
+                            break;
+
+                        case "img":
+                        case "image":
+                            match = MatchesNodeImage(node, token.Value);
+                            break;
+
+                        case "part":
+                            match = MatchesNodeImagePart(node, token.Value);
+                            break;
+
+                        case "text":
+                            match = MatchesNodeText(node, token.Value);
+                            break;
+                    }
+                }
+
+                return token.IsExclude ? !match : match;
             }
+        );
 
-            return token.IsExclude ? !match : match;
-        });
-
-        static bool MatchesNodeId(AtkResNode* node, string value)
+        static bool MatchesNodeId
+        (AtkResNode* node,
+            string   value
+        )
         {
             return uint.TryParse(value, out var nodeId) && node->NodeId == nodeId;
         }
 
-        static bool MatchesNodeType(AtkResNode* node, string value)
+        static bool MatchesNodeType
+        (AtkResNode* node,
+            string   value
+        )
         {
             if (node->GetNodeType().ToString().Contains(value, StringComparison.InvariantCultureIgnoreCase))
                 return true;
@@ -1323,11 +1492,12 @@ public unsafe partial class AtkDebugRenderer
             if (node->GetNodeType() == NodeType.Component)
             {
                 var componentNode = (AtkComponentNode*)node;
-                var component = componentNode->Component;
-                if (component != null
-                    && component->UldManager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized)
-                    && component->UldManager.BaseType == AtkUldManagerBaseType.Component
-                    && ((AtkUldComponentInfo*)component->UldManager.Objects)->ComponentType.ToString().Contains(value, StringComparison.InvariantCultureIgnoreCase))
+                var component     = componentNode->Component;
+
+                if (component != null                                                                  &&
+                    component->UldManager.ResourceFlags.HasFlag(AtkUldManagerResourceFlag.Initialized) &&
+                    component->UldManager.BaseType == AtkUldManagerBaseType.Component                  &&
+                    ((AtkUldComponentInfo*)component->UldManager.Objects)->ComponentType.ToString().Contains(value, StringComparison.InvariantCultureIgnoreCase))
                 {
                     return true;
                 }
@@ -1336,7 +1506,10 @@ public unsafe partial class AtkDebugRenderer
             return false;
         }
 
-        static bool MatchesNodeAddress(AtkResNode* node, string value)
+        static bool MatchesNodeAddress
+        (AtkResNode* node,
+            string   value
+        )
         {
             nint address;
 
@@ -1349,7 +1522,10 @@ public unsafe partial class AtkDebugRenderer
             return nint.TryParse(value, out address) && (nint)node == address;
         }
 
-        static bool MatchesNodeImage(AtkResNode* node, string value)
+        static bool MatchesNodeImage
+        (AtkResNode* node,
+            string   value
+        )
         {
             if (node->GetNodeType() != NodeType.Image)
                 return false;
@@ -1375,7 +1551,10 @@ public unsafe partial class AtkDebugRenderer
             return false;
         }
 
-        static bool MatchesNodeImagePart(AtkResNode* node, string value)
+        static bool MatchesNodeImagePart
+        (AtkResNode* node,
+            string   value
+        )
         {
             if (node->GetNodeType() != NodeType.Image)
                 return false;
@@ -1384,7 +1563,10 @@ public unsafe partial class AtkDebugRenderer
             return imageNode->PartId.ToString() == value;
         }
 
-        static bool MatchesNodeText(AtkResNode* node, string value)
+        static bool MatchesNodeText
+        (AtkResNode* node,
+            string   value
+        )
         {
             if (node->GetNodeType() != NodeType.Text)
                 return false;
