@@ -9,4 +9,4 @@
 	url = https://github.com/NotAdam/Lumina.Excel.git
 [submodule "FFXIVClientStructs.Expansion"]
 	path = FFXIVClientStructs.Expansion
-	url = https://github.com/AtmoOmen/FFXIVClientStructs.Expansion
+	url = https://git.atmoomen.top/AtmoOmen/FFXIVClientStructs.Expansion.git
