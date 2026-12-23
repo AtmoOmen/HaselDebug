@@ -2,7 +2,26 @@
 
 ## [Unreleased]
 
-- **Updated:** ClientStructs now at [39bfdd44](https://github.com/aers/FFXIVClientStructs/tree/39bfdd44) ([compare](https://github.com/aers/FFXIVClientStructs/compare/d3c47967..39bfdd44)).
+- **Added:** Support for private FixedSizeArrays.
+
+## [1.76.4] (2026-12-23)
+
+- **Updated:** An attempt for better dynamic array support. Still requires a lot of special cases, sadly.
+- **Updated:** All ulong fields ending with ContentId now have the name resolved.
+- **Updated:** The ATK node picker no longer ends selection automatically when no hovered nodes are found, which is likely to happen in the chara select screen.
+- **Updated:** The ATK node picker can now be cancelled by pressing ESC.
+- **Updated:** ClientStructs now at [ec6c3ab2](https://github.com/aers/FFXIVClientStructs/tree/ec6c3ab2) ([compare](https://github.com/aers/FFXIVClientStructs/compare/0db4247b..ec6c3ab2)).
+- **Updated:** Lumina.Excel now at [13f36520](https://github.com/NotAdam/Lumina.Excel/tree/13f36520) ([compare](https://github.com/NotAdam/Lumina.Excel/compare/a39a756..13f36520)).
+
+## [1.76.3] (2026-12-10)
+
+- **Fixed:** The Address Inspector was not resolving types correctly.
+
+## [1.76.2] (2026-12-08)
+
+- **Added:** `ItemArray` and `OrderedItemArrayIndexes` in `AgentGrandCompanySupply` now draw as lists.
+- **Fixed:** Some ATK nodes didn't properly expand when clicked on since v1.76.0.
+- **Updated:** ClientStructs now at [0db4247b](https://github.com/aers/FFXIVClientStructs/tree/0db4247b) ([compare](https://github.com/aers/FFXIVClientStructs/compare/d3c47967..0db4247b)).
 
 ## [1.76.1] (2026-12-01)
 
@@ -1180,7 +1199,10 @@ Updated CS for 7.05hf1
 
 First release! 🥳
 
-[unreleased]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.1...main
+[unreleased]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.4...main
+[1.76.4]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.3...v1.76.4
+[1.76.3]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.2...v1.76.3
+[1.76.2]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.1...v1.76.2
 [1.76.1]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.76.0...v1.76.1
 [1.76.0]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.75.4...v1.76.0
 [1.75.4]: https://github.com/Haselnussbomber/HaselDebug/compare/v1.75.3...v1.75.4

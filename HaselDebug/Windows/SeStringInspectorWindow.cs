@@ -14,17 +14,17 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
 {
     private readonly IServiceProvider _serviceProvider;
 
-    private WindowManager _windowManager;
-    private DebugRenderer _debugRenderer;
+    private WindowManager      _windowManager;
+    private DebugRenderer      _debugRenderer;
     private ISeStringEvaluator _seStringEvaluator;
-    private string _macroString = string.Empty;
+    private string             _macroString = string.Empty;
 
     public ReadOnlySeString String
     {
         get;
         set
         {
-            field = value;
+            field           = value;
             LocalParameters = null;
         }
     }
@@ -34,28 +34,29 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
     public ClientLanguage Language { get; set; }
 
     public AtkResNode* Node { get; set; }
+
     public Utf8String* Utf8String
     {
         get;
         set
         {
-            field = value;
+            field        = value;
             _macroString = value != null ? new ReadOnlySeStringSpan(value->AsSpan()).ToString() : string.Empty;
         }
     }
 
     public bool IsValidUtf8String
-        => Node != null &&
-            Utf8String != null &&
-            RaptureAtkUnitManager.Instance()->AtkUnitManager.GetAddonByNodeSafe(Node) != null;
+        => Node                                                                      != null &&
+           Utf8String                                                                != null &&
+           RaptureAtkUnitManager.Instance()->AtkUnitManager.GetAddonByNodeSafe(Node) != null;
 
     public SeStringParameter[]? LocalParameters { get; set; } = null;
 
     [AutoPostConstruct]
     private void Initialize()
     {
-        _windowManager = _serviceProvider.GetRequiredService<WindowManager>();
-        _debugRenderer = _serviceProvider.GetRequiredService<DebugRenderer>();
+        _windowManager     = _serviceProvider.GetRequiredService<WindowManager>();
+        _debugRenderer     = _serviceProvider.GetRequiredService<DebugRenderer>();
         _seStringEvaluator = _serviceProvider.GetRequiredService<ISeStringEvaluator>();
     }
 
@@ -63,18 +64,14 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
     {
         base.OnOpen();
 
-        Size = new Vector2(800, 600);
-        SizeConstraints = new()
-        {
-            MinimumSize = new Vector2(250, 250),
-            MaximumSize = new Vector2(4096, 2160)
-        };
+        Size            = new Vector2(800, 600);
+        SizeConstraints = new() { MinimumSize = new Vector2(250, 250), MaximumSize = new Vector2(4096, 2160) };
 
         SizeCondition = ImGuiCond.Appearing;
 
         Flags |= ImGuiWindowFlags.NoSavedSettings;
 
-        RespectCloseHotkey = true;
+        RespectCloseHotkey  = true;
         DisableWindowSounds = true;
     }
 
@@ -96,11 +93,13 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
         if (IsValidUtf8String)
         {
             ImGui.SetNextItemWidth(-1);
+
             if (ImGui.InputText("MacroString", ref _macroString, 1024, ImGuiInputTextFlags.EnterReturnsTrue))
             {
                 using var rssb = new RentedSeStringBuilder();
 
-                rssb.Builder.Append(ReadOnlySeString.FromMacroString(_macroString, new MacroStringParseOptions { ExceptionMode = MacroStringParseExceptionMode.Ignore }));
+                rssb.Builder.Append
+                    (ReadOnlySeString.FromMacroString(_macroString, new MacroStringParseOptions { ExceptionMode = MacroStringParseExceptionMode.Ignore }));
 
                 if (!rssb.Builder.ToReadOnlySeString().IsEmpty)
                     Utf8String->SetString(rssb.Builder.GetViewAsSpan());
@@ -125,23 +124,23 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
         DrawPayloads(evaluated);
     }
 
-    private void DrawPreview(ReadOnlySeString evaluated)
+    private void DrawPreview
+    (ReadOnlySeString evaluated
+    )
     {
         using var node = _debugRenderer.DrawTreeNode(new NodeOptions() { AddressPath = new(1), Title = "Preview", TitleColor = Color.Green, DefaultOpen = true });
         if (!node) return;
 
         ImGui.Dummy(new Vector2(0, ImStyle.TextLineHeight));
         ImGui.SameLine(0, 0);
+
         if (ImGui.IsKeyDown(ImGuiKey.LeftShift))
         {
             ImGuiUtils.DrawCopyableText(evaluated.ToMacroString());
         }
         else
         {
-            ImGuiHelpers.SeStringWrapped(evaluated, new SeStringDrawParams()
-            {
-                ForceEdgeColor = true,
-            });
+            ImGuiHelpers.SeStringWrapped(evaluated, new SeStringDrawParams() { ForceEdgeColor = true, });
 
             if (ImGui.IsItemClicked())
                 ImGui.SetClipboardText(evaluated.ToString());
@@ -161,6 +160,7 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
             if (LocalParameters[i].IsString)
             {
                 var str = LocalParameters[i].StringValue.ToString();
+
                 if (ImGui.InputText($"lstr({i + 1})", ref str, 255))
                 {
                     LocalParameters[i] = new(str);
@@ -169,6 +169,7 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
             else
             {
                 var num = (int)LocalParameters[i].UIntValue;
+
                 if (ImGui.InputInt($"lnum({i + 1})", ref num))
                 {
                     LocalParameters[i] = new((uint)num);
@@ -177,37 +178,39 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
         }
     }
 
-    private void DrawPayloads(ReadOnlySeString evaluated)
+    private void DrawPayloads
+    (ReadOnlySeString evaluated
+    )
     {
         using var node = _debugRenderer.DrawTreeNode(new NodeOptions() { AddressPath = new(3), Title = "Payloads", TitleColor = Color.Green, DefaultOpen = true });
+
         if (node)
         {
-            _debugRenderer.DrawSeString(StringSpan, false, new NodeOptions()
-            {
-                RenderSeString = false,
-                DefaultOpen = true
-            });
+            _debugRenderer.DrawSeString(StringSpan, false, new NodeOptions() { RenderSeString = false, DefaultOpen = true });
         }
+
         node.Dispose();
 
         if (IsValidUtf8String || String.Equals(evaluated))
             return;
 
-        using var node2 = _debugRenderer.DrawTreeNode(new NodeOptions() { AddressPath = new(4), Title = "Payloads (Evaluated)", TitleColor = Color.Green, DefaultOpen = true });
+        using var node2 = _debugRenderer.DrawTreeNode
+            (new NodeOptions() { AddressPath = new(4), Title = "Payloads (Evaluated)", TitleColor = Color.Green, DefaultOpen = true });
         if (!node2) return;
 
-        _debugRenderer.DrawSeString(evaluated.AsSpan(), false, new NodeOptions()
-        {
-            RenderSeString = false,
-            DefaultOpen = true
-        });
+        _debugRenderer.DrawSeString(evaluated.AsSpan(), false, new NodeOptions() { RenderSeString = false, DefaultOpen = true });
     }
 
-    private static SeStringParameter[] GetLocalParameters(ReadOnlySeStringSpan rosss, Dictionary<uint, SeStringParameter>? parameters)
+    private static SeStringParameter[] GetLocalParameters
+    (ReadOnlySeStringSpan                    rosss,
+        Dictionary<uint, SeStringParameter>? parameters
+    )
     {
         parameters ??= [];
 
-        void ProcessString(ReadOnlySeStringSpan rosss)
+        void ProcessString
+        (ReadOnlySeStringSpan rosss
+        )
         {
             foreach (var payload in rosss)
             {
@@ -218,7 +221,9 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
             }
         }
 
-        void ProcessExpression(ReadOnlySeExpressionSpan expression)
+        void ProcessExpression
+        (ReadOnlySeExpressionSpan expression
+        )
         {
             if (expression.TryGetString(out var exprString))
             {
@@ -241,15 +246,14 @@ public unsafe partial class SeStringInspectorWindow : SimpleWindow
                 if (parameters.ContainsKey(index))
                     return;
 
-                if (expressionType == (int)ExpressionType.LocalNumber)
+                switch (expressionType)
                 {
-                    parameters[index] = new SeStringParameter(0);
-                    return;
-                }
-                else if (expressionType == (int)ExpressionType.LocalString)
-                {
-                    parameters[index] = new SeStringParameter("");
-                    return;
+                    case ExpressionType.LocalNumber:
+                        parameters[index] = new SeStringParameter(0);
+                        break;
+                    case ExpressionType.LocalString:
+                        parameters[index] = new SeStringParameter("");
+                        break;
                 }
             }
         }
